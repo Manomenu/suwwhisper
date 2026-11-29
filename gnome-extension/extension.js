@@ -30,7 +30,7 @@ const BAR_MAX = 22;
 const TOAST_MS = 1600;
 const ASK_MS = 10000;
 const OVERLAY_SETTINGS = GLib.build_filenamev([GLib.get_user_state_dir(), 'suwwhisper', 'overlay.json']);
-const SILENCE_DEFAULTS = {silenceStopMs: 10000, silenceLevel: 0.2, silenceShareOfPeak: 0.35};
+const SILENCE_DEFAULTS = {silenceStopMs: 10000, silenceLevel: 0.2, silenceShareOfPeak: 0.35, maxRecordMs: 600000};
 const CHIP_GAP = 8;
 const RESET_URL = 'http://127.0.0.1:8787/control/reset-daily';
 const PILL_WIDTH = 264;
@@ -124,6 +124,7 @@ class Pill {
         this._quietSince = 0;
         this._stopSent = false;
         this._peak = 0;
+        this._recordingSince = GLib.get_monotonic_time() / 1000;
         this._silence = this._readSilenceSettings();
         this._show(this._state, '');
         this._startTick();
@@ -254,7 +255,15 @@ class Pill {
     }
 
     _stopOnSilence(now) {
-        if (this._state !== 'recording' || this._stopSent || !(this._silence.silenceStopMs > 0))
+        if (this._state !== 'recording' || this._stopSent)
+            return;
+        if (this._silence.maxRecordMs > 0 && now - this._recordingSince >= this._silence.maxRecordMs) {
+            this._stopSent = true;
+            console.log(`suwwhisper: the spend limit allows ${this._silence.maxRecordMs} ms, stopping whisrs`);
+            Gio.Subprocess.new([GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'whisrs']), 'toggle'], Gio.SubprocessFlags.NONE);
+            return;
+        }
+        if (!(this._silence.silenceStopMs > 0))
             return;
         this._peak = Math.max(this._peak, this._target);
         const threshold = Math.max(this._silence.silenceLevel, this._peak * this._silence.silenceShareOfPeak);

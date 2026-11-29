@@ -34,7 +34,7 @@ internal sealed class OpenRouterClient(HttpClient http, Func<string> baseUrl, Fu
         );
     }
 
-    public async Task<Completion> Complete(string model, IReadOnlyList<ChatTurn> turns, CancellationToken cancel)
+    public async Task<Completion> Complete(string model, IReadOnlyList<ChatTurn> turns, int maxTokens, CancellationToken cancel)
     {
         var messages = new JsonArray();
         foreach (var turn in turns)
@@ -46,7 +46,7 @@ internal sealed class OpenRouterClient(HttpClient http, Func<string> baseUrl, Fu
             ["model"] = model,
             ["messages"] = messages,
             ["temperature"] = 0.2,
-            ["max_tokens"] = 4000,
+            ["max_tokens"] = maxTokens,
             ["usage"] = new JsonObject { ["include"] = true },
             ["reasoning"] = new JsonObject
             {

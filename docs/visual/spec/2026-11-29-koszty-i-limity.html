@@ -416,7 +416,8 @@ flowchart TB
   <ul>
     <li>Koszt każdego wywołania to kwota, którą podał OpenRouter w odpowiedzi, a nie szacunek.</li>
     <li>Doba to czas lokalny od północy do północy. Miesiąc to miesiąc kalendarzowy w czasie lokalnym.</li>
-    <li>Limit jest sprawdzany przed każdym wywołaniem, więc może zostać przekroczony najwyżej o koszt jednego dyktowania (zwykle poniżej 0,01 $).</li>
+    <li><b>Limit jest twardy.</b> Przed każdym płatnym wywołaniem liczony jest jego <b>maksymalny</b> koszt (cena z OpenRouter × 2 dla zapasu, a gdy ceny nie ma, ostrożna stawka) i wywołanie odbywa się tylko wtedy, gdy mieści się w tym, co zostało z limitu dziennego i miesięcznego. Porządkowanie przerwane po czasie liczy się w logu jako jego maksymalny koszt.</li>
+    <li>Na starcie nagrywania liczone jest, ile sekund nagrania pokrywa pozostały budżet (po odjęciu zapasu na porządkowanie); nagrywanie kończy się samo po tym czasie, a gdy to mniej niż 2 s, F8 działa jak przy wyczerpanym limicie.</li>
     <li>Płaci się tylko za mowę: cisza przed pierwszym i po ostatnim słowie jest wycinana z nagrania, zanim trafi do rozpoznawania.</li>
     <li>Reset limitu dziennego liczy dzienne wydatki od chwili resetu; limit miesięczny resetu nie ma.</li>
     <li>Zmiana limitów albo modeli w pliku konfiguracji działa od następnego dyktowania.</li>
@@ -463,6 +464,7 @@ cleanup = "openai/gpt-oss-120b:nitro"
 
 <section data-role="decisions">
   <h2>Decyzje <span class="tag note">optional</span></h2>
+  <div class="callout decision"><p>Limit to granica, a nie próg ostrzegawczy: lepiej odmówić jednego dyktowania, niż wydać o cent za dużo. Dlatego decyzję podejmuje się na górnym oszacowaniu kosztu, a nie na średnim.</p></div>
   <div class="callout decision"><p>Koszt bierzemy z odpowiedzi OpenRouter, a nie z własnego cennika, bo ceny i dostawcy się zmieniają, a liczy się to, co faktycznie zeszło z kredytu.</p></div>
   <div class="callout decision"><p>Limit dzienny blokuje tak jak miesięczny, ale można go od razu zresetować przyciskiem Yes przy pigułce: prosto, a nie blokuje pracy, gdy wydatek jest świadomy.</p></div>
   <div class="callout decision"><p>Na kluczu w panelu OpenRouter ustawiony jest dodatkowo limit kredytu <b>6 $ miesięcznie</b>. To zewnętrzna bariera na wypadek błędu w liczeniu po naszej stronie.</p></div>
@@ -486,6 +488,8 @@ cleanup = "openai/gpt-oss-120b:nitro"
     <li><code>AC-koszty-i-limity-7</code> Zmiana limitów w pliku konfiguracji działa od następnego dyktowania bez restartu</li>
     <li><code>AC-koszty-i-limity-8</code> Błąd w pliku konfiguracji nie wyłącza limitów: obowiązują ostatnie poprawne ustawienia, a powiadomienie wskazuje błąd</li>
     <li><code>AC-koszty-i-limity-9</code> Cisza na początku i na końcu nagrania jest wycinana przed wysłaniem (zostaje 0,3 s zapasu), więc w logu kosztów długość nagrania to długość mowy</li>
+    <li><code>AC-koszty-i-limity-10</code> Wywołanie rozpoznawania albo porządkowania, którego maksymalny koszt nie mieści się w pozostałym limicie, nie jest wysyłane: rozpoznawanie kończy się komunikatem „Limit: not sent”, a zamiast porządkowania wpisuje się surowy tekst z komunikatem „Not cleaned up (limit)”</li>
+    <li><code>AC-koszty-i-limity-11</code> Nagrywanie kończy się samo po tylu sekundach, ile pokrywa pozostały limit po odjęciu zapasu na porządkowanie</li>
   </ul>
 </section>
 

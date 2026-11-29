@@ -41,6 +41,49 @@ public sealed class SpendingTests
     }
 
     [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-10")]
+    public async Task AC_koszty_i_limity_10_a_recording_whose_most_cost_exceeds_what_is_left_is_not_sent()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.001\nmonthly_usd = 5\n");
+        await host.Dictate();
+        var before = host.OpenRouter.Calls.Count;
+
+        using var response = await host.Transcribe(60);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Equal(before, host.OpenRouter.Calls.Count);
+        Assert.Contains("warn: Limit: not sent", host.Notifier.Toasts);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-10")]
+    public async Task AC_koszty_i_limity_10_a_clean_up_that_could_exceed_the_limit_is_skipped_and_the_raw_text_typed()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.001\nmonthly_usd = 5\n");
+        host.OpenRouter.ChatPricePerToken = 0.001m;
+        host.OpenRouter.Transcript = "yyy surowy tekst";
+        using var transcribed = await host.Transcribe();
+
+        var typed = await host.Cleanup("yyy surowy tekst");
+
+        Assert.Equal("yyy surowy tekst", typed);
+        Assert.Empty(host.OpenRouter.Bodies("/chat/completions"));
+        Assert.Contains("warn: Not cleaned up (limit)", host.Notifier.Toasts);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-11")]
+    public async Task AC_koszty_i_limity_11_recording_is_capped_at_the_seconds_the_remaining_budget_pays_for()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.001\nmonthly_usd = 5\n");
+
+        await host.RecordStart();
+
+        using var settings = JsonDocument.Parse(await File.ReadAllTextAsync(host.Paths.OverlayFile, TestContext.Current.CancellationToken));
+        Assert.InRange(settings.RootElement.GetProperty("maxRecordMs").GetInt32(), 49350, 49450);
+    }
+
+    [Fact]
     [Trait("criterion", "AC-koszty-i-limity-2")]
     public async Task AC_koszty_i_limity_2_costs_shows_today_month_and_each_model()
     {

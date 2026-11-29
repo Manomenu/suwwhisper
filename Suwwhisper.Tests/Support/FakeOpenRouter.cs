@@ -14,6 +14,8 @@ public sealed class FakeOpenRouter : HttpMessageHandler
     public HttpStatusCode SttStatus { get; set; } = HttpStatusCode.OK;
     public Action? CleanupHangsAfter { get; set; }
     public decimal SttCost { get; set; } = 0.0003m;
+    public decimal SttPricePerSecond { get; set; } = 0.00001m;
+    public decimal ChatPricePerToken { get; set; } = 0.000000001m;
     public decimal CleanupCost { get; set; } = 0.0002m;
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -60,8 +62,27 @@ public sealed class FakeOpenRouter : HttpMessageHandler
                 }
             );
         }
-        return Json(new JsonObject { ["data"] = new JsonArray() });
+        return Json(
+            new JsonObject
+            {
+                ["data"] = new JsonArray(
+                    Price("mistralai/voxtral-small-transcribe-3-0", SttPricePerSecond, 0),
+                    Price("openai/gpt-oss-120b", ChatPricePerToken, ChatPricePerToken)
+                ),
+            }
+        );
     }
+
+    private static JsonObject Price(string id, decimal prompt, decimal completion) =>
+        new()
+        {
+            ["id"] = id,
+            ["pricing"] = new JsonObject
+            {
+                ["prompt"] = prompt.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["completion"] = completion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            },
+        };
 
     public IEnumerable<JsonNode?> Bodies(string suffix) =>
         Calls.Where(c => c.Path.EndsWith(suffix, StringComparison.Ordinal)).Select(c => c.Body);

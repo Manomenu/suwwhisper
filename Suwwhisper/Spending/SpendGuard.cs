@@ -17,6 +17,12 @@ internal sealed class SpendGuard(CostLedger ledger, string warningsFile)
         return SpentToday(now) >= limits.DailyUsd ? SpendTier.DailyLimit : SpendTier.Normal;
     }
 
+    public decimal Remaining(DateTimeOffset now, SpendLimits limits) =>
+        Math.Min(limits.DailyUsd - SpentToday(now), limits.MonthlyUsd - ledger.SpentInMonth(now));
+
+    public bool DailyBinds(DateTimeOffset now, SpendLimits limits) =>
+        limits.DailyUsd - SpentToday(now) <= limits.MonthlyUsd - ledger.SpentInMonth(now);
+
     public decimal SpentToday(DateTimeOffset now)
     {
         var local = now.ToLocalTime();

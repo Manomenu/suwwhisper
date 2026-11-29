@@ -44,7 +44,26 @@ internal sealed class DictationFlow(
             notifier.Toast("ask", "Daily limit · reset?");
             return;
         }
-        WriteOverlaySettings(configs.Current().Dictation);
+        var config = configs.Current();
+        var remaining = guard.Remaining(now, limits);
+        var reserve = await prices.MostForChat(config.Models.Normal.Cleanup, ReserveInputTokens, MaxCleanupTokens, cancel);
+        var perSecond = await prices.MostPerSecond(config.Models.Normal.Stt, cancel);
+        var affordable = (double)((remaining - reserve) / perSecond);
+        if (affordable < MinimumSeconds)
+        {
+            await recorder.Cancel(cancel);
+            if (guard.DailyBinds(now, limits))
+            {
+                notifier.Toast("ask", "Daily limit · reset?");
+            }
+            else
+            {
+                notifier.Toast("warn", "Monthly limit reached");
+                notifier.Notify(Title, SpendGuard.BlockedMessage(now, ledger.SpentInMonth(now), limits));
+            }
+            return;
+        }
+        WriteOverlaySettings(config.Dictation, Math.Min(affordable, MaxRecordingSeconds));
         var window = await probe.Focused(cancel);
         var mode = ModeResolver.Resolve(window, configs.Current().Modes);
         journal.StartRecording(new RecordingContext(mode, window, clock.GetUtcNow()));
@@ -70,6 +89,11 @@ internal sealed class DictationFlow(
         }
         var models = config.Models.Normal;
         var id = NewId(now);
+        if (!Affordable(await prices.MostPerSecond(models.Stt, cancel) * (decimal)seconds, limits))
+        {
+            notifier.Toast("warn", "Limit: not sent");
+            return new TranscribeOutcome(429, "", "spending limit reached");
+        }
         var opus = AudioTranscoder.ToOpus(wav, config.Dataset.OpusBitrateKbps);
         Transcription result;
         try
@@ -84,7 +108,12 @@ internal sealed class DictationFlow(
         }
         await Charge(id, "stt", models.Stt, result.Usage with { AudioSeconds = seconds }, cancel);
         var hint = config.Dictation.Languages.FirstOrDefault();
-        if (config.Dictation.Language.Length == 0 && hint is not null && Script.OutsideLatin(result.Text))
+        if (
+            config.Dictation.Language.Length == 0
+            && hint is not null
+            && Script.OutsideLatin(result.Text)
+            && Affordable(await prices.MostPerSecond(models.Stt, cancel) * (decimal)seconds, limits)
+        )
         {
             try
             {
@@ -143,13 +172,22 @@ internal sealed class DictationFlow(
         var model = config.Models.Normal.Cleanup;
         var id = pending?.Id ?? NewId(now);
         string? cleaned = null;
+        var system = prompt.Render(mode);
+        var maxTokens = Math.Clamp(raw.Length + 400, 400, MaxCleanupTokens);
+        var most = await prices.MostForChat(model, ((system.Length + raw.Length) / 3) + 100, maxTokens, cancel);
+        if (!Affordable(most, limits))
+        {
+            notifier.Toast("warn", "Not cleaned up (limit)");
+            return raw;
+        }
         using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(config.Dictation.CleanupTimeoutMs), clock);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel, deadline.Token);
         try
         {
             var result = await openRouter.Complete(
                 model,
-                [new ChatTurn("system", prompt.Render(mode)), new ChatTurn("user", $"<transcript>\n{raw}\n</transcript>")],
+                [new ChatTurn("system", system), new ChatTurn("user", $"<transcript>\n{raw}\n</transcript>")],
+                maxTokens,
                 timeout.Token
             );
             cleaned = Unwrap(result.Text);
@@ -157,7 +195,7 @@ internal sealed class DictationFlow(
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            Charge(id, "cleanup", model, new CallUsage(0, null, 0, 0, 0, config.Dictation.CleanupTimeoutMs), "timeout");
+            Charge(id, "cleanup", model, new CallUsage(most, null, 0, 0, 0, config.Dictation.CleanupTimeoutMs), "timeout", estimated: true);
             notifier.Toast("warn", "Not cleaned up (timeout)");
         }
         catch (Exception error) when (error is OpenRouterFailure or HttpRequestException)
@@ -245,7 +283,14 @@ internal sealed class DictationFlow(
         notifier.Toast("ok", $"Correction saved ({last.At.ToLocalTime():HH:mm})");
     }
 
-    private void WriteOverlaySettings(DictationSection dictation)
+    private const int ReserveInputTokens = 4000;
+    private const int MaxCleanupTokens = 2000;
+    private const double MinimumSeconds = 2;
+    private const double MaxRecordingSeconds = 600;
+
+    private bool Affordable(decimal most, SpendLimits limits) => most <= guard.Remaining(clock.GetUtcNow(), limits);
+
+    private void WriteOverlaySettings(DictationSection dictation, double maxRecordSeconds)
     {
         Directory.CreateDirectory(paths.StateDir);
         File.WriteAllText(
@@ -256,6 +301,7 @@ internal sealed class DictationFlow(
                     silenceStopMs = dictation.SilenceStopSeconds * 1000,
                     silenceLevel = dictation.SilenceLevel,
                     silenceShareOfPeak = dictation.SilenceShareOfPeak,
+                    maxRecordMs = (int)(maxRecordSeconds * 1000),
                 }
             )
         );
