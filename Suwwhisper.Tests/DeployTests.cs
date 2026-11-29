@@ -2,7 +2,7 @@ namespace Suwwhisper.Tests;
 
 public sealed class DeployTests
 {
-    private static string Repository([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+    internal static string Repository([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here) ?? ".", ".."));
 
     [Theory]
@@ -29,6 +29,7 @@ public sealed class DeployTests
         Assert.Contains("url = \"http://127.0.0.1:8787/v1/audio/transcriptions\"", config, StringComparison.Ordinal);
         Assert.Contains("api_url = \"http://127.0.0.1:8787/v1/chat/completions\"", config, StringComparison.Ordinal);
         Assert.Contains("llm_post_process = true", config, StringComparison.Ordinal);
+        Assert.Contains("audio_feedback = false", config, StringComparison.Ordinal);
         Assert.Contains(
             "on_record_start = \"curl -s -m 1 -X POST http://127.0.0.1:8787/control/record-start\"",
             config,

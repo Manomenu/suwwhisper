@@ -114,6 +114,23 @@ public sealed class DictationTests
     }
 
     [Fact]
+    [Trait("criterion", "AC-dyktowanie-12")]
+    public async Task AC_dyktowanie_12_recording_start_flashes_the_mode_and_whisrs_plays_no_tone()
+    {
+        await using var host = await ProxyHost.StartWithShippedConfig();
+        host.Window.Window = new FocusedWindow("com.slack.Slack.desktop", "Slack", "Slack");
+        var whisrs = await File.ReadAllTextAsync(
+            Path.Combine(DeployTests.Repository(), "deploy", "whisrs-config.toml"),
+            TestContext.Current.CancellationToken
+        );
+
+        await host.RecordStart();
+
+        Assert.Equal(["Nagrywam… (tryb: team)"], host.Notifier.Flashed);
+        Assert.Contains("audio_feedback = false", whisrs, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Silence_shorter_than_half_a_second_is_not_sent()
     {
         await using var host = await ProxyHost.Start();

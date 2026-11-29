@@ -29,6 +29,7 @@ internal sealed class DictationFlow(
         var window = await probe.Focused(cancel);
         var mode = ModeResolver.Resolve(window, configs.Current().Modes);
         journal.StartRecording(new RecordingContext(mode, window, clock.GetUtcNow()));
+        notifier.Flash($"Nagrywam… (tryb: {mode})");
     }
 
     public async Task<TranscribeOutcome> Transcribe(byte[] wav, CancellationToken cancel)

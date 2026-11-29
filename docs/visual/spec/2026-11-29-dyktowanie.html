@@ -466,6 +466,7 @@ stateDiagram-v2
   <div class="callout decision"><p>Nagranie leci do sieci jako <b>Opus</b>, nie WAV. Plik jest 15 razy mniejszy, a rozpoznawanie około 3 razy szybsze (pomiar: 0,64 s zamiast 2,05 s).</p></div>
   <div class="callout decision"><p>Na start <b>bez dotrenowania</b>: zasady i przykłady wystarczają do tego zadania. Dane do ewentualnego dotrenowania zbiera specyfikacja <i>Zbiór danych dyktowania</i>.</p></div>
   <div class="callout note" data-label="Poza zakresem"><p>Edycja zaznaczonego tekstu głosem, aplikacja na Androida (osobna specyfikacja) i praca bez internetu.</p></div>
+  <div class="callout decision"><p>Start nagrywania sygnalizuje powiadomienie, a nie dźwięk: sygnał dźwiękowy z głośnika laptopa trafiał do mikrofonu i modele próbowały go rozpoznać („*whistling*”, zły język krótkich zwrotów).</p></div>
   <div class="callout decision"><p>Nagrywanie działa w trybie <b>naciśnij–naciśnij</b>. Mówienie z trzymanym klawiszem wymagałoby zmiany w whisrs i może dojść później.</p></div>
   <div class="callout decision"><p>Dostawcy w OpenRouter <b>nie muszą</b> mieć zerowej retencji danych (ZDR). Czy da się ją wymusić bez przekroczenia 3 s, sprawdza pomiar.</p></div>
   <div class="callout decision"><p>Kafelek w Szybkich ustawieniach GNOME (stan, dzisiejszy wydatek) przychodzi <b>w drugim kroku</b>, jako osobna zmiana.</p></div>
@@ -493,6 +494,7 @@ stateDiagram-v2
     <li><code>AC-dyktowanie-9</code> Gdy porządkowanie się nie uda albo trwa dłużej niż 3 s, wpisuje się surowa transkrypcja i pojawia się powiadomienie</li>
     <li><code>AC-dyktowanie-10</code> Gdy rozpoznawanie się nie uda, nic się nie wpisuje, pojawia się powiadomienie, a nagranie można ponowić bez mówienia jeszcze raz</li>
     <li><code>AC-dyktowanie-11</code> Po zalogowaniu do GNOME dyktowanie działa bez ręcznego uruchamiania czegokolwiek</li>
+    <li><code>AC-dyktowanie-12</code> Na starcie nagrywania pojawia się na chwilę ciche powiadomienie „Nagrywam…” z wybranym trybem, a nagranie nie zawiera żadnego dźwięku odtworzonego przez komputer</li>
   </ul>
 </section>
 
