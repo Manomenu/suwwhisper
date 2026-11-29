@@ -21,6 +21,7 @@ internal static class ServerApp
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<Notifier, DesktopNotifier>();
         builder.Services.AddSingleton<WindowProbe, GnomeShellProbe>();
+        builder.Services.AddSingleton<Recorder, WhisrsRecorder>();
         AddCore(builder.Services);
         customize?.Invoke(builder);
         var app = builder.Build();

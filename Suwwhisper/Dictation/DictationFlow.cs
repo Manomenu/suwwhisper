@@ -18,6 +18,7 @@ internal sealed class DictationFlow(
     DatasetStore dataset,
     DictationJournal journal,
     WindowProbe probe,
+    Recorder recorder,
     Notifier notifier,
     TimeProvider clock
 )
@@ -26,6 +27,20 @@ internal sealed class DictationFlow(
 
     public async Task RecordStart(CancellationToken cancel)
     {
+        var now = clock.GetUtcNow();
+        var limits = Limits(configs.Current());
+        var tier = guard.Tier(now, limits);
+        if (tier == SpendTier.Blocked)
+        {
+            await recorder.Cancel(cancel);
+            notifier.Toast("warn", "Monthly limit reached");
+            notifier.Notify(Title, SpendGuard.BlockedMessage(now, ledger.SpentInMonth(now), limits));
+            return;
+        }
+        if (tier == SpendTier.Cheap)
+        {
+            notifier.Toast("warn", "Daily limit: cheap models");
+        }
         var window = await probe.Focused(cancel);
         var mode = ModeResolver.Resolve(window, configs.Current().Modes);
         journal.StartRecording(new RecordingContext(mode, window, clock.GetUtcNow()));

@@ -396,7 +396,7 @@ Miesiąc   2,31 $  / 5,00 $
   openai/gpt-oss-120b             0,26 $   (porządkowanie)</div></li>
     <li><h4>Dzień z dużą ilością dyktowania</h4><p>Po kilku godzinach notatek wydatki przekraczają 80% dziennego limitu, czyli 0,40 $. Pojawia się jedno powiadomienie „Wykorzystano 80% dziennego limitu (0,40 / 0,50 $)”. Następne dyktowania działają bez kolejnych powiadomień.</p></li>
     <li><h4>Limit dzienny wyczerpany</h4><p>Po przekroczeniu 0,50 $ dyktowanie działa dalej na najtańszych modelach z konfiguracji. Pojawia się powiadomienie „Limit dzienny wyczerpany, do północy tańsze modele”. Po północy wraca do zwykłych modeli.</p></li>
-    <li><h4>Limit miesięczny wyczerpany</h4><p>Po przekroczeniu 5 $ dyktowanie nie wysyła nic do sieci i niczego nie wpisuje. Powiadomienie mówi, ile wydano i kiedy limit się odnowi, a nagranie zostaje do ponowienia. Użytkownik podnosi limit w konfiguracji do 7 $ i od następnego dyktowania wszystko działa, bez restartu.</p></li>
+    <li><h4>Limit miesięczny wyczerpany</h4><p>Po przekroczeniu 5 $ naciśnięcie F8 od razu przerywa nagrywanie, więc nie mówisz na darmo. Pigułka pokazuje „Monthly limit reached”, a powiadomienie mówi, ile wydano i kiedy limit się odnowi. Użytkownik podnosi limit w konfiguracji do 7 $ i od następnego dyktowania wszystko działa, bez restartu.</p></li>
   </ol>
 </section>
 
@@ -484,8 +484,8 @@ cleanup = "openai/gpt-oss-20b:nitro"
     <li><code>AC-koszty-i-limity-2</code> <code>suwwhisper costs</code> pokazuje wydatki dzisiejsze i miesięczne wobec limitów, liczbę dyktowań, minuty nagrań i koszt każdego modelu w miesiącu</li>
     <li><code>AC-koszty-i-limity-3</code> Bez pliku konfiguracji obowiązuje 0,50 $ dziennie i 5 $ miesięcznie, a przy pierwszym uruchomieniu powstaje plik konfiguracji z tymi wartościami</li>
     <li><code>AC-koszty-i-limity-4</code> Po pierwszym przekroczeniu 80% limitu dziennego albo miesięcznego pojawia się dokładnie jedno powiadomienie na okres</li>
-    <li><code>AC-koszty-i-limity-5</code> Gdy wydatki dzisiejsze osiągną limit dzienny, kolejne dyktowania do północy czasu lokalnego używają najtańszych modeli z konfiguracji, a pierwsze z nich wywołuje powiadomienie</li>
-    <li><code>AC-koszty-i-limity-6</code> Gdy wydatki miesięczne osiągną limit miesięczny, dyktowanie nie wysyła żadnego zapytania do OpenRouter, nic nie wpisuje, pokazuje powiadomienie z kwotą i datą odnowienia, a nagranie zostaje do ponowienia</li>
+    <li><code>AC-koszty-i-limity-5</code> Gdy wydatki dzisiejsze osiągną limit dzienny, kolejne dyktowania do północy czasu lokalnego używają najtańszych modeli z konfiguracji, pierwsze z nich wywołuje powiadomienie, a pigułka przy starcie każdego pokazuje „Daily limit: cheap models”</li>
+    <li><code>AC-koszty-i-limity-6</code> Gdy wydatki miesięczne osiągną limit miesięczny, naciśnięcie F8 od razu przerywa nagrywanie, pigułka pokazuje „Monthly limit reached”, powiadomienie podaje kwotę i datę odnowienia, a do OpenRouter nie trafia żadne zapytanie</li>
     <li><code>AC-koszty-i-limity-7</code> Zmiana limitów w pliku konfiguracji działa od następnego dyktowania bez restartu</li>
     <li><code>AC-koszty-i-limity-8</code> Błąd w pliku konfiguracji nie wyłącza limitów: obowiązują ostatnie poprawne ustawienia, a powiadomienie wskazuje błąd</li>
   </ul>

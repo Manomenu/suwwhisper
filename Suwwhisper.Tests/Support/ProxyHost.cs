@@ -24,6 +24,7 @@ internal sealed class ProxyHost(AppPaths paths) : IAsyncDisposable
     public FakeOpenRouter OpenRouter { get; } = new();
     public RecordingNotifier Notifier { get; } = new();
     public FakeWindow Window { get; } = new();
+    public FakeRecorder Recorder { get; } = new();
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero));
 
     public static async Task<ProxyHost> Start(string extraConfig = "", bool writeConfig = true)
@@ -40,6 +41,7 @@ internal sealed class ProxyHost(AppPaths paths) : IAsyncDisposable
             builder.WebHost.UseTestServer();
             builder.Services.Replace(ServiceDescriptor.Singleton<Notifier>(host.Notifier));
             builder.Services.Replace(ServiceDescriptor.Singleton<WindowProbe>(host.Window));
+            builder.Services.Replace(ServiceDescriptor.Singleton<Recorder>(host.Recorder));
             builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(host.Clock));
             builder.Services.AddHttpClient("openrouter").ConfigurePrimaryHttpMessageHandler(() => host.OpenRouter);
         });

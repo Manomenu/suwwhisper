@@ -89,21 +89,25 @@ public sealed class SpendingTests
             models
         );
         Assert.Equal(1, exhaustedNotices);
+        Assert.Contains("warn: Daily limit: cheap models", host.Notifier.Toasts);
     }
 
     [Fact]
     [Trait("criterion", "AC-koszty-i-limity-6")]
-    public async Task AC_koszty_i_limity_6_after_the_monthly_limit_nothing_is_sent_and_the_renewal_is_shown()
+    public async Task AC_koszty_i_limity_6_after_the_monthly_limit_f8_stops_at_once_and_says_why()
     {
         await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 1\nmonthly_usd = 0.0004\n");
         await host.Dictate();
         var callsBefore = host.OpenRouter.Calls.Count;
 
+        await host.RecordStart();
         using var blocked = await host.Transcribe();
 
+        Assert.Equal(1, host.Recorder.Cancelled);
+        Assert.Contains("warn: Monthly limit reached", host.Notifier.Toasts);
+        Assert.Contains(host.Notifier.Shown, n => n.Contains("Odnowi się 2026-12-01", StringComparison.Ordinal));
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
         Assert.Equal(callsBefore, host.OpenRouter.Calls.Count);
-        Assert.Contains(host.Notifier.Shown, n => n.Contains("Odnowi się 2026-12-01", StringComparison.Ordinal));
     }
 
     [Fact]
