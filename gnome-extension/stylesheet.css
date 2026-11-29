@@ -1,15 +1,15 @@
 .suwwhisper-pill {
   spacing: 10px;
-  padding: 10px 18px;
+  padding: 9px 16px;
   border-radius: 999px;
-  background-color: rgba(20, 20, 24, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  color: #f2f2f5;
+  background-color: rgba(30, 30, 46, 0.97);
+  border: 1px solid #45475a;
+  box-shadow: 0 8px 24px rgba(17, 17, 27, 0.6);
+  color: #cdd6f4;
 }
 
 .suwwhisper-icon {
-  color: #f2f2f5;
+  color: #cdd6f4;
 }
 
 .suwwhisper-bars {
@@ -21,36 +21,51 @@
   width: 3px;
   min-height: 4px;
   border-radius: 2px;
-  background-color: #f2f2f5;
+  background-color: #cdd6f4;
 }
 
 .suwwhisper-label {
   font-size: 13px;
   font-weight: 600;
+  color: #bac2de;
 }
 
-.suwwhisper-recording .suwwhisper-icon,
-.suwwhisper-recording .suwwhisper-bar {
-  color: #ff5a5f;
-  background-color: #ff5a5f;
+.suwwhisper-recording {
+  border-color: rgba(243, 139, 168, 0.45);
 }
 
 .suwwhisper-recording .suwwhisper-icon {
-  background-color: transparent;
+  color: #f38ba8;
 }
 
-.suwwhisper-transcribing .suwwhisper-bar {
-  background-color: #8ab4ff;
+.suwwhisper-recording .suwwhisper-bar {
+  background-color: #f38ba8;
+}
+
+.suwwhisper-transcribing {
+  border-color: rgba(203, 166, 247, 0.45);
 }
 
 .suwwhisper-transcribing .suwwhisper-icon {
-  color: #8ab4ff;
+  color: #cba6f7;
+}
+
+.suwwhisper-transcribing .suwwhisper-bar {
+  background-color: #cba6f7;
+}
+
+.suwwhisper-ok {
+  border-color: rgba(166, 227, 161, 0.45);
 }
 
 .suwwhisper-ok .suwwhisper-icon {
-  color: #4cd38a;
+  color: #a6e3a1;
+}
+
+.suwwhisper-warn {
+  border-color: rgba(249, 226, 175, 0.45);
 }
 
 .suwwhisper-warn .suwwhisper-icon {
-  color: #ffb84d;
+  color: #f9e2af;
 }

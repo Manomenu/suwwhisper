@@ -30,14 +30,15 @@ const BAR_MAX = 22;
 const TOAST_MS = 1600;
 const MODE_LABELS = {messenger: 'komunikator', team: 'czat zespołowy', other: 'inne'};
 const ICONS = {
-    recording: 'audio-input-microphone-symbolic',
-    transcribing: 'audio-input-microphone-symbolic',
-    ok: 'object-select-symbolic',
-    warn: 'dialog-warning-symbolic',
+    recording: 'suwwhisper-mic-symbolic.svg',
+    transcribing: 'suwwhisper-busy-symbolic.svg',
+    ok: 'suwwhisper-done-symbolic.svg',
+    warn: 'suwwhisper-warn-symbolic.svg',
 };
 
 class Pill {
-    constructor() {
+    constructor(path) {
+        this._path = path;
         this._state = 'idle';
         this._mode = '';
         this._level = 0;
@@ -67,7 +68,7 @@ class Pill {
         this.actor.add_child(this._icon);
         this.actor.add_child(this._bars);
         this.actor.add_child(this._label);
-        Main.layoutManager.addTopChrome(this.actor, {affectsInputRegion: false, trackFullscreen: false});
+        Main.uiGroup.add_child(this.actor);
         this._layoutId = Main.layoutManager.connect('monitors-changed', () => this._place());
         this.actor.connect('notify::width', () => this._place());
     }
@@ -123,7 +124,7 @@ class Pill {
         for (const name of ['recording', 'transcribing', 'ok', 'warn'])
             this.actor.remove_style_class_name(`suwwhisper-${name}`);
         this.actor.add_style_class_name(`suwwhisper-${kind}`);
-        this._icon.icon_name = ICONS[kind];
+        this._icon.gicon = Gio.icon_new_for_string(`${this._path}/icons/${ICONS[kind]}`);
         this._bars.visible = kind === 'recording' || kind === 'transcribing';
         this._label.text = text;
         this._label.visible = text.length > 0;
@@ -234,7 +235,7 @@ class ShellBridge {
 
 export default class SuwwhisperExtension extends Extension {
     enable() {
-        this._pill = new Pill();
+        this._pill = new Pill(this.path);
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, new ShellBridge(this._pill));
         this._dbus.export(Gio.DBus.session, '/org/suwwhisper/Shell');
         this._signals = [

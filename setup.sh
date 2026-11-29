@@ -109,7 +109,7 @@ RULE
 install_extension() {
     local dir="$HOME/.local/share/gnome-shell/extensions/$UUID"
     run mkdir -p "$dir"
-    run cp "$REPO/gnome-extension/metadata.json" "$REPO/gnome-extension/extension.js" "$REPO/gnome-extension/stylesheet.css" "$dir/"
+    run cp -r "$REPO/gnome-extension/metadata.json" "$REPO/gnome-extension/extension.js" "$REPO/gnome-extension/stylesheet.css" "$REPO/gnome-extension/icons" "$dir/"
     if ! gnome-extensions enable "$UUID" 2>/dev/null; then
         local enabled
         enabled="$(gsettings get org.gnome.shell enabled-extensions)"
