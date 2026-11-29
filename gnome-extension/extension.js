@@ -29,6 +29,8 @@ const BAR_MIN = 4;
 const BAR_MAX = 22;
 const TOAST_MS = 1600;
 const ASK_MS = 10000;
+const SILENCE_MS = 10000;
+const SILENCE_LEVEL = 0.15;
 const CHIP_GAP = 8;
 const RESET_URL = 'http://127.0.0.1:8787/control/reset-daily';
 const PILL_WIDTH = 264;
@@ -119,6 +121,8 @@ class Pill {
             return;
         }
         this._toasting = false;
+        this._quietSince = 0;
+        this._stopSent = false;
         this._show(this._state, '');
         this._startTick();
     }
@@ -232,9 +236,25 @@ class Pill {
             this._velocity += ((this._target - this._level) * 380 - this._velocity * 30) * dt;
             this._level = Math.max(0, Math.min(1, this._level + this._velocity * dt));
             this._frame++;
+            this._stopOnSilence(now);
             this._drawBars();
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _stopOnSilence(now) {
+        if (this._state !== 'recording' || this._stopSent)
+            return;
+        if (this._target >= SILENCE_LEVEL) {
+            this._quietSince = 0;
+            return;
+        }
+        this._quietSince ||= now;
+        if (now - this._quietSince < SILENCE_MS)
+            return;
+        this._stopSent = true;
+        const whisrs = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'whisrs']);
+        Gio.Subprocess.new([whisrs, 'toggle'], Gio.SubprocessFlags.NONE);
     }
 
     _stopTick() {

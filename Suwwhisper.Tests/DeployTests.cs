@@ -36,4 +36,18 @@ public sealed class DeployTests
             StringComparison.Ordinal
         );
     }
+
+    [Fact]
+    [Trait("criterion", "AC-dyktowanie-14")]
+    public async Task AC_dyktowanie_14_the_extension_stops_whisrs_after_ten_seconds_of_silence()
+    {
+        var extension = await File.ReadAllTextAsync(
+            Path.Combine(Repository(), "gnome-extension", "extension.js"),
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.Contains("const SILENCE_MS = 10000;", extension, StringComparison.Ordinal);
+        Assert.Contains("this._stopOnSilence(now);", extension, StringComparison.Ordinal);
+        Assert.Contains("Gio.Subprocess.new([whisrs, 'toggle']", extension, StringComparison.Ordinal);
+    }
 }

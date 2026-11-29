@@ -448,6 +448,7 @@ stateDiagram-v2
   <table>
     <tr><th>Sytuacja</th><th>Zachowanie</th></tr>
     <tr><td>Cisza albo nagranie krótsze niż 0,5 s</td><td>nic się nie wpisuje, nie ma powiadomienia o błędzie</td></tr>
+    <tr><td>10 s ciszy w trakcie nagrywania</td><td>nagrywanie kończy się samo i nagranie przechodzi dalej, jak po drugim F8; żeby dopowiedzieć, naciska się F8 jeszcze raz</td></tr>
     <tr><td>Nagranie dłuższe niż 10 minut</td><td>nagrywanie kończy się samo po 10 minutach, a to, co nagrane, przechodzi dalej normalnie</td></tr>
     <tr><td>Brak sieci albo błąd rozpoznawania</td><td>nic się nie wpisuje, pojawia się powiadomienie, nagranie zostaje i można je ponowić</td></tr>
     <tr><td>Błąd albo przekroczony limit czasu porządkowania (3 s)</td><td>wpisuje się surowa transkrypcja, pojawia się powiadomienie</td></tr>
@@ -498,6 +499,7 @@ stateDiagram-v2
     <li><code>AC-dyktowanie-11</code> Po zalogowaniu do GNOME dyktowanie działa bez ręcznego uruchamiania czegokolwiek</li>
     <li><code>AC-dyktowanie-12</code> Na dole ekranu widać pigułkę o stałej szerokości z fioletową obwódką Catppuccin i ikoną zawsze przy lewej krawędzi; podczas nagrywania obok ikony mikrofonu są tylko słupki poziomu głosu, podczas przetwarzania te same słupki falują, bez napisu, a komunikaty (po angielsku, najwyżej około 25 znaków) są wyśrodkowane w miejscu na prawo od ikony; stan rozróżnia tylko kolor ikony; potwierdzenie poprawki albo ostrzeżenie pojawia się w tej samej pigułce na 1,6 s i znika, bez kolejki powiadomień; nagranie nie zawiera żadnego dźwięku odtworzonego przez komputer</li>
     <li><code>AC-dyktowanie-13</code> W aplikacji przypisanej do trybu terminala wpisany tekst nigdy nie zawiera znaku nowej linii, więc nie wysyła się kawałkami</li>
+    <li><code>AC-dyktowanie-14</code> Po 10 s ciszy w trakcie nagrywania nagrywanie kończy się samo, a nagranie jest rozpoznawane i wpisywane tak jak po drugim naciśnięciu F8</li>
   </ul>
 </section>
 

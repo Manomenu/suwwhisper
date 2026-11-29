@@ -4,11 +4,15 @@ namespace Suwwhisper.Tests.Support;
 
 internal static class Wav
 {
-    public static byte[] Tone(double seconds, int rate = 16000)
+    public static byte[] Tone(double seconds, int rate = 16000) => Speech(0, seconds, 0, rate);
+
+    public static byte[] Speech(double silenceBefore, double seconds, double silenceAfter, int rate = 16000)
     {
-        var samples = (int)(seconds * rate);
+        var lead = (int)(silenceBefore * rate);
+        var voiced = (int)(seconds * rate);
+        var samples = lead + voiced + (int)(silenceAfter * rate);
         var data = new byte[samples * 2];
-        for (var i = 0; i < samples; i++)
+        for (var i = lead; i < lead + voiced; i++)
         {
             var value = (Math.Sin(2 * Math.PI * 220 * i / rate) * 6000) + (Math.Sin(2 * Math.PI * 1370 * i / rate) * 1500);
             BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(i * 2), (short)value);

@@ -62,10 +62,12 @@ internal sealed class ProxyHost(AppPaths paths) : IAsyncDisposable
         File.WriteAllText(Paths.ConfigFile, toml);
     }
 
-    public async Task<HttpResponseMessage> Transcribe(double seconds = 2)
+    public Task<HttpResponseMessage> Transcribe(double seconds = 2) => Transcribe(Wav.Tone(seconds));
+
+    public async Task<HttpResponseMessage> Transcribe(byte[] wav)
     {
         using var form = new MultipartFormDataContent();
-        using var file = new ByteArrayContent(Wav.Tone(seconds));
+        using var file = new ByteArrayContent(wav);
         using var model = new StringContent("suwwhisper");
         file.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
         form.Add(file, "file", "audio.wav");

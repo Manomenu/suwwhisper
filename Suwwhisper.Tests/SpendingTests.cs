@@ -29,6 +29,18 @@ public sealed class SpendingTests
     }
 
     [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-9")]
+    public async Task AC_koszty_i_limity_9_silence_before_and_after_speech_is_not_sent_or_paid_for()
+    {
+        await using var host = await ProxyHost.Start();
+
+        using var response = await host.Transcribe(Wav.Speech(4, 2, 6));
+
+        using var entry = JsonDocument.Parse((await File.ReadAllLinesAsync(host.Paths.CostLog, TestContext.Current.CancellationToken))[0]);
+        Assert.InRange(entry.RootElement.GetProperty("audio_seconds").GetDouble(), 2.0, 2.7);
+    }
+
+    [Fact]
     [Trait("criterion", "AC-koszty-i-limity-2")]
     public async Task AC_koszty_i_limity_2_costs_shows_today_month_and_each_model()
     {

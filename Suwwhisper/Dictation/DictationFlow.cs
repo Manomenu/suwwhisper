@@ -60,6 +60,7 @@ internal sealed class DictationFlow(
         {
             return new TranscribeOutcome(429, "", "spending limit reached");
         }
+        wav = SilenceTrimmer.Trim(wav);
         var seconds = WavInfo.Seconds(wav);
         if (seconds < 0.5)
         {

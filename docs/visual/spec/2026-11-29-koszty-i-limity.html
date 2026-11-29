@@ -417,6 +417,7 @@ flowchart TB
     <li>Koszt każdego wywołania to kwota, którą podał OpenRouter w odpowiedzi, a nie szacunek.</li>
     <li>Doba to czas lokalny od północy do północy. Miesiąc to miesiąc kalendarzowy w czasie lokalnym.</li>
     <li>Limit jest sprawdzany przed każdym wywołaniem, więc może zostać przekroczony najwyżej o koszt jednego dyktowania (zwykle poniżej 0,01 $).</li>
+    <li>Płaci się tylko za mowę: cisza przed pierwszym i po ostatnim słowie jest wycinana z nagrania, zanim trafi do rozpoznawania.</li>
     <li>Reset limitu dziennego liczy dzienne wydatki od chwili resetu; limit miesięczny resetu nie ma.</li>
     <li>Zmiana limitów albo modeli w pliku konfiguracji działa od następnego dyktowania.</li>
   </ul>
@@ -484,6 +485,7 @@ cleanup = "openai/gpt-oss-120b:nitro"
     <li><code>AC-koszty-i-limity-6</code> Gdy wydatki miesięczne osiągną limit miesięczny, naciśnięcie F8 od razu przerywa nagrywanie, pigułka pokazuje „Monthly limit reached”, powiadomienie podaje kwotę i datę odnowienia, a do OpenRouter nie trafia żadne zapytanie</li>
     <li><code>AC-koszty-i-limity-7</code> Zmiana limitów w pliku konfiguracji działa od następnego dyktowania bez restartu</li>
     <li><code>AC-koszty-i-limity-8</code> Błąd w pliku konfiguracji nie wyłącza limitów: obowiązują ostatnie poprawne ustawienia, a powiadomienie wskazuje błąd</li>
+    <li><code>AC-koszty-i-limity-9</code> Cisza na początku i na końcu nagrania jest wycinana przed wysłaniem (zostaje 0,3 s zapasu), więc w logu kosztów długość nagrania to długość mowy</li>
   </ul>
 </section>
 
