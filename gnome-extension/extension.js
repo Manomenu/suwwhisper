@@ -50,7 +50,7 @@ class Pill {
         this._toastId = 0;
         this._toasting = false;
 
-        this._content = new St.BoxLayout({style_class: 'suwwhisper-content', x_align: Clutter.ActorAlign.CENTER});
+        this._content = new St.BoxLayout({style_class: 'suwwhisper-content', x_align: Clutter.ActorAlign.FILL, x_expand: true});
         this.actor = new St.Bin({
             style_class: 'suwwhisper-pill',
             reactive: false,
@@ -58,6 +58,7 @@ class Pill {
             opacity: 0,
             width: PILL_WIDTH,
             child: this._content,
+            x_align: Clutter.ActorAlign.FILL,
         });
         this._icon = new St.Icon({style_class: 'suwwhisper-icon', icon_size: 18, y_align: Clutter.ActorAlign.CENTER});
         this._bars = new St.BoxLayout({style_class: 'suwwhisper-bars', y_align: Clutter.ActorAlign.CENTER});
@@ -68,7 +69,7 @@ class Pill {
             this._barList.push(bar);
             this._bars.add_child(bar);
         }
-        this._label = new St.Label({style_class: 'suwwhisper-label', y_align: Clutter.ActorAlign.CENTER});
+        this._label = new St.Label({style_class: 'suwwhisper-label', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
         this._label.clutter_text.ellipsize = 3;
         this._content.add_child(this._icon);
         this._content.add_child(this._bars);
