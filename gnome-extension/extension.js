@@ -24,11 +24,12 @@ const IFACE = `
 
 const WHISRS_IFACE = 'org.whisrs.Overlay';
 const WHISRS_PATH = '/org/whisrs/Overlay';
-const BAR_COUNT = 9;
+const BAR_COUNT = 7;
 const BAR_MIN = 4;
 const BAR_MAX = 22;
 const TOAST_MS = 1600;
-const MODE_LABELS = {messenger: 'komunikator', team: 'czat zespołowy', other: 'inne'};
+const PILL_WIDTH = 264;
+const MODE_LABELS = {messenger: 'komunikator', team: 'zespół', other: 'dyktuję'};
 const ICONS = {
     recording: 'suwwhisper-mic-symbolic.svg',
     transcribing: 'suwwhisper-busy-symbolic.svg',
@@ -49,11 +50,14 @@ class Pill {
         this._toastId = 0;
         this._toasting = false;
 
-        this.actor = new St.BoxLayout({
+        this._content = new St.BoxLayout({style_class: 'suwwhisper-content', x_align: Clutter.ActorAlign.CENTER});
+        this.actor = new St.Bin({
             style_class: 'suwwhisper-pill',
             reactive: false,
             visible: false,
             opacity: 0,
+            width: PILL_WIDTH,
+            child: this._content,
         });
         this._icon = new St.Icon({style_class: 'suwwhisper-icon', icon_size: 18, y_align: Clutter.ActorAlign.CENTER});
         this._bars = new St.BoxLayout({style_class: 'suwwhisper-bars', y_align: Clutter.ActorAlign.CENTER});
@@ -65,12 +69,12 @@ class Pill {
             this._bars.add_child(bar);
         }
         this._label = new St.Label({style_class: 'suwwhisper-label', y_align: Clutter.ActorAlign.CENTER});
-        this.actor.add_child(this._icon);
-        this.actor.add_child(this._bars);
-        this.actor.add_child(this._label);
+        this._label.clutter_text.ellipsize = 3;
+        this._content.add_child(this._icon);
+        this._content.add_child(this._bars);
+        this._content.add_child(this._label);
         Main.uiGroup.add_child(this.actor);
         this._layoutId = Main.layoutManager.connect('monitors-changed', () => this._place());
-        this.actor.connect('notify::width', () => this._place());
     }
 
     destroy() {
@@ -122,8 +126,8 @@ class Pill {
 
     _show(kind, text) {
         for (const name of ['recording', 'transcribing', 'ok', 'warn'])
-            this.actor.remove_style_class_name(`suwwhisper-${name}`);
-        this.actor.add_style_class_name(`suwwhisper-${kind}`);
+            this._icon.remove_style_class_name(`suwwhisper-${name}`);
+        this._icon.add_style_class_name(`suwwhisper-${kind}`);
         this._icon.gicon = Gio.icon_new_for_string(`${this._path}/icons/${ICONS[kind]}`);
         this._bars.visible = kind === 'recording' || kind === 'transcribing';
         this._label.text = text;
@@ -157,7 +161,7 @@ class Pill {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
             return;
-        const [, width] = this.actor.get_preferred_width(-1);
+        const width = PILL_WIDTH;
         const [, height] = this.actor.get_preferred_height(width);
         this.actor.set_position(
             Math.floor(monitor.x + (monitor.width - width) / 2),

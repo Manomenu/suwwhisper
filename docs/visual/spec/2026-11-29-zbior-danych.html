@@ -394,7 +394,7 @@ pre.out { font: 12px/1.5 var(--mono); background: var(--code-bg); border: 1px so
   <h2>Scenariusze</h2>
   <ol class="steps">
     <li><h4>Zwykłe dyktowanie</h4><p>Użytkownik dyktuje wiadomość na Slacku. Bez żadnego dodatkowego działania na dysku przybywa jeden wpis: nagranie Opus (około 40 KB za 20 s) i rekord z surową transkrypcją, wynikiem, trybem <code>team</code>, modelami i czasami.</p></li>
-    <li><h4>Poprawka</h4><p>Wynik ma błąd („Instalacja” zamiast „Setup”). Użytkownik poprawia tekst w edytorze, zaznacza poprawioną wersję i naciska skrót „popraw”. Powiadomienie potwierdza: „Zapisano poprawkę do dyktowania z 14:32”.</p></li>
+    <li><h4>Poprawka</h4><p>Wynik ma błąd („Instalacja” zamiast „Setup”). Użytkownik poprawia tekst w edytorze, zaznacza poprawioną wersję i naciska skrót „popraw”. Pigułka na ekranie potwierdza: „Poprawka zapisana (14:32)”.</p></li>
     <li><h4>Eksport do dotrenowania</h4><p>Po miesiącu, przy około 2500 wpisach, użytkownik uruchamia <code>suwwhisper dataset export</code> i dostaje plik w formacie czatu (instrukcja, surowa transkrypcja, wzorcowy wynik), gotowy do wysłania do usługi dotrenowania. Wzorcowy wynik to poprawka, a gdy jej brak, tekst po porządkowaniu.</p></li>
     <li><h4>Porównanie nowego modelu</h4><p>Wychodzi nowy model rozpoznawania. <code>suwwhisper dataset eval --stt &lt;model&gt; --last 50</code> przepuszcza 50 ostatnich nagrań przez nowy model i obecny, a potem pokazuje różnice w tekście i czasy.</p></li>
     <li><h4>Prywatna rozmowa</h4><p>Użytkownik chce podyktować coś, czego nie chce zachować. Wyłącza zbieranie w konfiguracji (<code>dataset.enabled = false</code>). Dyktowanie działa dalej, na dysk trafia tylko wiersz w logu kosztów, bez tekstu.</p></li>

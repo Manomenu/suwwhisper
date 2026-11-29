@@ -58,15 +58,15 @@ public sealed class DatasetTests
 
         var record = Assert.Single(Store(host.Paths).Records());
         Assert.Equal("Hej, będę koło siódmej", record.Corrected);
-        Assert.Contains(host.Notifier.Toasts, n => n.Contains("Zapisano poprawkę do dyktowania z", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.Contains("Poprawka zapisana (", StringComparison.Ordinal));
     }
 
     [Theory]
     [Trait("criterion", "AC-zbior-danych-4")]
-    [InlineData("", 1, true, "Nic nie jest zaznaczone")]
-    [InlineData(null, 1, true, "Nie da się odczytać zaznaczenia")]
-    [InlineData("Poprawka", 16, true, "Brak dyktowania z ostatnich 15 minut")]
-    [InlineData("Poprawka", 1, false, "Zbieranie danych jest wyłączone")]
+    [InlineData("", 1, true, "Nic nie zaznaczono")]
+    [InlineData(null, 1, true, "Brak dostępu do zaznaczenia")]
+    [InlineData("Poprawka", 16, true, "Brak dyktowania z 15 min")]
+    [InlineData("Poprawka", 1, false, "Zbieranie danych wyłączone")]
     public async Task AC_zbior_danych_4_a_correction_without_selection_too_late_or_disabled_is_not_saved(
         string? selection,
         int minutesLater,
@@ -99,7 +99,7 @@ public sealed class DatasetTests
         await host.Correct();
 
         Assert.All(Store(host.Paths).Records(), r => Assert.Null(r.Corrected));
-        Assert.Contains(host.Notifier.Toasts, n => n.Contains("To zaznaczenie pochodzi z dyktowania z", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.Contains("Stare zaznaczenie (", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class DatasetTests
         await host.Correct();
 
         Assert.Null(Assert.Single(Store(host.Paths).Records()).Corrected);
-        Assert.Contains(host.Notifier.Toasts, n => n.Contains("taki sam jak wpisany", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.Contains("Bez zmian w tekście", StringComparison.Ordinal));
     }
 
     [Fact]
