@@ -22,6 +22,9 @@ warn_at = 0.8
 # Pusty = model sam rozpoznaje język, także mieszankę polskiego i angielskiego w jednej wypowiedzi.
 # Kod języka (np. "pl") wymusza jeden język.
 language = ""
+# Języki, którymi mówisz. Gdy model zwróci tekst w innym piśmie (cyrylica, arabskie, japońskie...),
+# rozpoznawanie powtarza się z pierwszym językiem z listy jako podpowiedzią.
+languages = ["pl", "en"]
 cleanup_timeout_ms = 3000
 correction_window_minutes = 15
 

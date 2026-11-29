@@ -9,6 +9,7 @@ public sealed class FakeOpenRouter : HttpMessageHandler
 {
     public ConcurrentQueue<(string Path, JsonNode? Body)> Calls { get; } = new();
     public string Transcript { get; set; } = "yyy hej, będę o siódmej";
+    public string? TranscriptWithHint { get; set; }
     public string Cleaned { get; set; } = "Hej, będę o siódmej";
     public HttpStatusCode SttStatus { get; set; } = HttpStatusCode.OK;
     public Action? CleanupHangsAfter { get; set; }
@@ -30,7 +31,7 @@ public sealed class FakeOpenRouter : HttpMessageHandler
                 ? Json(
                     new JsonObject
                     {
-                        ["text"] = Transcript,
+                        ["text"] = body?["language"] is not null && TranscriptWithHint is { } hinted ? hinted : Transcript,
                         ["usage"] = new JsonObject { ["seconds"] = 2.0, ["cost"] = SttCost },
                     }
                 )

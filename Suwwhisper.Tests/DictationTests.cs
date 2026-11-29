@@ -83,6 +83,37 @@ public sealed class DictationTests
     }
 
     [Fact]
+    public async Task A_transcript_in_a_script_outside_the_spoken_languages_is_retried_with_the_first_language()
+    {
+        await using var host = await ProxyHost.Start();
+        host.OpenRouter.Transcript = "سیما، جمعه، یکشنبه‌هاش.";
+        host.OpenRouter.TranscriptWithHint = "Siema, ziomek, jak się masz?";
+
+        using var response = await host.Transcribe();
+
+        Assert.Contains(
+            "Siema, ziomek, jak się masz?",
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
+            StringComparison.Ordinal
+        );
+        var calls = host.OpenRouter.Bodies("/audio/transcriptions").ToList();
+        Assert.Equal(2, calls.Count);
+        Assert.Null(calls[0]?["language"]);
+        Assert.Equal("pl", calls[1]?["language"]?.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_latin_transcript_is_not_retried_so_mixed_polish_and_english_stays_as_spoken()
+    {
+        await using var host = await ProxyHost.Start();
+        host.OpenRouter.Transcript = "Zrób review tego pull requesta, please";
+
+        using var response = await host.Transcribe();
+
+        Assert.Single(host.OpenRouter.Bodies("/audio/transcriptions"));
+    }
+
+    [Fact]
     public async Task Silence_shorter_than_half_a_second_is_not_sent()
     {
         await using var host = await ProxyHost.Start();

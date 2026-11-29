@@ -63,6 +63,20 @@ internal sealed class DictationFlow(
             return new TranscribeOutcome(502, "", error.Message);
         }
         await Charge(id, "stt", models.Stt, result.Usage with { AudioSeconds = seconds }, tier, cancel);
+        var hint = config.Dictation.Languages.FirstOrDefault();
+        if (config.Dictation.Language.Length == 0 && hint is not null && Script.OutsideLatin(result.Text))
+        {
+            try
+            {
+                var retried = await openRouter.Transcribe(opus, "ogg", models.Stt, hint, cancel);
+                await Charge(id, "stt", models.Stt, retried.Usage with { AudioSeconds = seconds }, tier, cancel);
+                result = retried with { Usage = retried.Usage with { LatencyMs = result.Usage.LatencyMs + retried.Usage.LatencyMs } };
+            }
+            catch (Exception error) when (error is OpenRouterFailure or HttpRequestException or TaskCanceledException)
+            {
+                Charge(id, "stt", models.Stt, new CallUsage(Failed(error), null, 0, 0, seconds, 0), tier, error.Message);
+            }
+        }
         if (result.Text.Length > 0 && config.Dataset.Enabled)
         {
             dataset.Append(
