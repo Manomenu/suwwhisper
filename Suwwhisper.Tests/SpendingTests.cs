@@ -39,7 +39,7 @@ public sealed class SpendingTests
 
         Assert.Contains("Dziś      0.001 $ / 0.500 $   1 dyktowań", report, StringComparison.Ordinal);
         Assert.Contains("Miesiąc   0.001 $ / 5.000 $", report, StringComparison.Ordinal);
-        Assert.Contains("microsoft/mai-transcribe-2", report, StringComparison.Ordinal);
+        Assert.Contains("mistralai/voxtral-small-transcribe-3-0", report, StringComparison.Ordinal);
         Assert.Contains("openai/gpt-oss-120b:nitro", report, StringComparison.Ordinal);
     }
 
@@ -84,7 +84,10 @@ public sealed class SpendingTests
         await host.Dictate();
 
         var models = host.OpenRouter.Bodies("/audio/transcriptions").Select(b => b?["model"]?.GetValue<string>()).ToList();
-        Assert.Equal(["microsoft/mai-transcribe-2", "openai/whisper-large-v3-turbo", "microsoft/mai-transcribe-2"], models);
+        Assert.Equal(
+            ["mistralai/voxtral-small-transcribe-3-0", "openai/whisper-large-v3-turbo", "mistralai/voxtral-small-transcribe-3-0"],
+            models
+        );
         Assert.Equal(1, exhaustedNotices);
     }
 

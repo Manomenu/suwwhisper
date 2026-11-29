@@ -163,10 +163,19 @@ internal sealed class DictationFlow(
             notifier.Notify(Title, "Zbieranie danych jest wyłączone, poprawka nie została zapisana");
             return;
         }
-        var text = (await probe.PrimarySelection(cancel)).Trim();
+        var selection = await probe.PrimarySelection(cancel);
+        if (selection is null)
+        {
+            notifier.Notify(
+                Title,
+                "Nie da się odczytać zaznaczenia: rozszerzenie GNOME nie działa (wyloguj się i zaloguj), a wl-paste też zawiodło"
+            );
+            return;
+        }
+        var text = selection.Trim();
         if (text.Length == 0)
         {
-            notifier.Notify(Title, "Zaznacz poprawiony tekst i naciśnij F9 jeszcze raz");
+            notifier.Notify(Title, "Nic nie jest zaznaczone: zaznacz poprawiony tekst i naciśnij F9 jeszcze raz");
             return;
         }
         var now = clock.GetUtcNow();

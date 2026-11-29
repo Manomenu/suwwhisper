@@ -24,7 +24,7 @@ public sealed class DatasetTests
         Assert.Equal("team", record.Mode);
         var dictation = Assert.Single(Store(host.Paths).Dictations());
         Assert.Equal(("com.slack.Slack.desktop", "Slack", "Slack"), (dictation.App, dictation.WmClass, dictation.Title));
-        Assert.Equal("microsoft/mai-transcribe-2", record.SttModel);
+        Assert.Equal("mistralai/voxtral-small-transcribe-3-0", record.SttModel);
         Assert.Equal("openai/gpt-oss-120b:nitro", record.CleanupModel);
         Assert.False(string.IsNullOrEmpty(record.PromptVersion));
         Assert.NotNull(record.TotalMs);
@@ -63,11 +63,12 @@ public sealed class DatasetTests
 
     [Theory]
     [Trait("criterion", "AC-zbior-danych-4")]
-    [InlineData("", 1, true, "Zaznacz poprawiony tekst")]
+    [InlineData("", 1, true, "Nic nie jest zaznaczone")]
+    [InlineData(null, 1, true, "Nie da się odczytać zaznaczenia")]
     [InlineData("Poprawka", 16, true, "Brak dyktowania z ostatnich 15 minut")]
     [InlineData("Poprawka", 1, false, "Zbieranie danych jest wyłączone")]
     public async Task AC_zbior_danych_4_a_correction_without_selection_too_late_or_disabled_is_not_saved(
-        string selection,
+        string? selection,
         int minutesLater,
         bool enabled,
         string reason
