@@ -15,6 +15,8 @@ internal static class CommandLine
           suwwhisper serve                               uruchamia pośrednika (robi to usługa systemd)
           suwwhisper status                              czy działa pośrednik, whisrs i rozszerzenie GNOME, dzisiejszy wydatek
           suwwhisper costs | usage                       wydatki dziś i w tym miesiącu, wg modeli
+          suwwhisper reset-daily                         nowy limit dzienny od teraz (to samo co „Yes” w pigułce)
+          suwwhisper demo limit|monthly|saved|warn       pokazuje pigułkę w danym stanie, do obejrzenia
           suwwhisper history [N]                         ostatnie dyktowania: co powiedziane, co wpisane, tryb, aplikacja, czas
           suwwhisper logs [N]                            logi usług suwwhisper i whisrs
           suwwhisper apps                                w jakich aplikacjach dyktujesz i jaki tryb dostają
@@ -60,6 +62,18 @@ internal static class CommandLine
                     count is [var n2] ? int.Parse(n2, CultureInfo.InvariantCulture) : 10
                 );
                 output.Print(history);
+                return 0;
+            case ["reset-daily"]:
+                if (!await StatusCheck.Post("/control/reset-daily"))
+                {
+                    output.Fail("Pośrednik nie działa: systemctl --user restart suwwhisper");
+                    return 1;
+                }
+                output.Print("Limit dzienny liczy się od teraz od nowa");
+                return 0;
+            case ["demo", var state]:
+                var shown = await StatusCheck.Demo(state);
+                output.Print(shown);
                 return 0;
             case ["costs"] or ["usage"]:
                 var line = Costs(paths, now).TrimEnd();

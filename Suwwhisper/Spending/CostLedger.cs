@@ -22,6 +22,8 @@ internal sealed class CostLedger(string path)
         }
     }
 
+    public decimal SpentSince(DateTimeOffset since) => Sum(entry => entry.At > since);
+
     public decimal SpentOnDay(DateTimeOffset now) => Sum(entry => entry.At.ToLocalTime().Date == now.ToLocalTime().Date);
 
     public decimal SpentInMonth(DateTimeOffset now) =>

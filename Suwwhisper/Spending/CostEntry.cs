@@ -13,6 +13,5 @@ internal sealed record CostEntry
     public decimal CostUsd { get; init; }
     public bool Estimated { get; init; }
     public long LatencyMs { get; init; }
-    public string Tier { get; init; } = "normal";
     public string? Error { get; init; }
 }

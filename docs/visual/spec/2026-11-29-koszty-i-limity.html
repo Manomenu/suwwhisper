@@ -377,7 +377,7 @@ pre.out { font: 12px/1.5 var(--mono); background: var(--code-bg); border: 1px so
 </header>
 <section data-role="tldr">
   <h2>TL;DR</h2>
-  <div class="tldr"><p>Każde płatne wywołanie modelu przy dyktowaniu trafia do <b>lokalnego logu kosztów</b>: kiedy, jak długie nagranie, jaki model, ile kosztowało. Dyktowanie pilnuje <b>limitu dziennego (0,50 $) i miesięcznego (5 $)</b> z pliku konfiguracji. Przed przekroczeniem ostrzega, po limicie dziennym przechodzi na najtańsze modele, a po limicie miesięcznym przestaje wysyłać cokolwiek do sieci. Przy zwykłym użyciu, około 100 dyktowań dziennie, koszt to około 0,10 $ dziennie, więc limity są zabezpieczeniem, a nie codziennym hamulcem.</p></div>
+  <div class="tldr"><p>Każde płatne wywołanie modelu przy dyktowaniu trafia do <b>lokalnego logu kosztów</b>: kiedy, jak długie nagranie, jaki model, ile kosztowało. Dyktowanie pilnuje <b>limitu dziennego (0,50 $) i miesięcznego (5 $)</b> z pliku konfiguracji. Przed przekroczeniem ostrzega, a po limicie dziennym albo miesięcznym naciśnięcie F8 od razu przerywa nagrywanie i mówi dlaczego. Limit dzienny można zresetować jednym kliknięciem. Przy zwykłym użyciu, około 100 dyktowań dziennie, koszt to około 0,10 $ dziennie, więc limity są zabezpieczeniem, a nie codziennym hamulcem.</p></div>
 </section>
 
 <section data-role="problem">
@@ -395,7 +395,7 @@ Miesiąc   2,31 $  / 5,00 $
   microsoft/mai-transcribe-2      2,05 $   (rozpoznawanie)
   openai/gpt-oss-120b             0,26 $   (porządkowanie)</div></li>
     <li><h4>Dzień z dużą ilością dyktowania</h4><p>Po kilku godzinach notatek wydatki przekraczają 80% dziennego limitu, czyli 0,40 $. Pojawia się jedno powiadomienie „Wykorzystano 80% dziennego limitu (0,40 / 0,50 $)”. Następne dyktowania działają bez kolejnych powiadomień.</p></li>
-    <li><h4>Limit dzienny wyczerpany</h4><p>Po przekroczeniu 0,50 $ dyktowanie działa dalej na najtańszych modelach z konfiguracji. Pojawia się powiadomienie „Limit dzienny wyczerpany, do północy tańsze modele”. Po północy wraca do zwykłych modeli.</p></li>
+    <li><h4>Limit dzienny wyczerpany</h4><p>Po przekroczeniu 0,50 $ naciśnięcie F8 od razu przerywa nagrywanie. Pigułka pokazuje „Daily limit · reset?”, a na prawo od niej drugi chip z przyciskami <b>Yes</b> i <b>No</b>; pigułka zostaje na swoim miejscu. Yes daje nowy limit dzienny liczony od tej chwili i pigułka potwierdza „Daily limit reset”. No zamyka pytanie, a dyktowanie wraca o północy. To samo robi polecenie <code>suwwhisper reset-daily</code>.</p></li>
     <li><h4>Limit miesięczny wyczerpany</h4><p>Po przekroczeniu 5 $ naciśnięcie F8 od razu przerywa nagrywanie, więc nie mówisz na darmo. Pigułka pokazuje „Monthly limit reached”, a powiadomienie mówi, ile wydano i kiedy limit się odnowi. Użytkownik podnosi limit w konfiguracji do 7 $ i od następnego dyktowania wszystko działa, bez restartu.</p></li>
   </ol>
 </section>
@@ -407,10 +407,9 @@ flowchart TB
   A[dyktowanie gotowe do wysłania] --> M{wydano w miesiącu ≥ limit miesięczny?}
   M -- tak --> B[nie wysyłaj, powiadom, zachowaj nagranie]
   M -- nie --> D{wydano dziś ≥ limit dzienny?}
-  D -- tak --> C[najtańsze modele]
-  D -- nie --> N[zwykłe modele]
-  C --> L[wywołanie, koszt dopisany do logu]
-  N --> L
+  D -- tak --> C[przerwij nagrywanie, pytanie o reset limitu dziennego]
+  D -- nie --> N[wywołanie, koszt dopisany do logu]
+  N --> L[ ]
   L --> W{przekroczono 80% dnia lub miesiąca po raz pierwszy w okresie?}
   W -- tak --> P[jedno powiadomienie]
   </script>
@@ -418,7 +417,7 @@ flowchart TB
     <li>Koszt każdego wywołania to kwota, którą podał OpenRouter w odpowiedzi, a nie szacunek.</li>
     <li>Doba to czas lokalny od północy do północy. Miesiąc to miesiąc kalendarzowy w czasie lokalnym.</li>
     <li>Limit jest sprawdzany przed każdym wywołaniem, więc może zostać przekroczony najwyżej o koszt jednego dyktowania (zwykle poniżej 0,01 $).</li>
-    <li>Najtańsze modele też liczą się do limitu. Po wyczerpaniu limitu dziennego wydatki dalej rosną, ale twardo zatrzymuje je dopiero limit miesięczny.</li>
+    <li>Reset limitu dziennego liczy dzienne wydatki od chwili resetu; limit miesięczny resetu nie ma.</li>
     <li>Zmiana limitów albo modeli w pliku konfiguracji działa od następnego dyktowania.</li>
   </ul>
   <h3>Przypadki brzegowe</h3>
@@ -446,7 +445,6 @@ flowchart TB
     <tr><td><code>tokens_in</code>, <code>tokens_out</code></td><td>liczba</td><td>przy porządkowaniu</td></tr>
     <tr><td><code>cost_usd</code>, <code>estimated</code></td><td>liczba, tak/nie</td><td>koszt i to, czy jest szacunkiem</td></tr>
     <tr><td><code>latency_ms</code></td><td>liczba</td><td>czas wywołania</td></tr>
-    <tr><td><code>tier</code></td><td><code>normal</code> | <code>cheap</code></td><td>czy użyto najtańszych modeli po limicie dziennym</td></tr>
     <tr><td><code>error</code></td><td>tekst lub brak</td><td>przyczyna błędu</td></tr>
   </table>
   <script type="text/x-code" data-file="~/.config/suwwhisper/config.toml" data-lang="toml" data-summary="Część konfiguracji dotycząca kosztów">
@@ -459,20 +457,18 @@ warn_at = 0.8
 stt = "microsoft/mai-transcribe-2"
 cleanup = "openai/gpt-oss-120b:nitro"
 
-[models.cheap]   # po wyczerpaniu limitu dziennego
-stt = "openai/whisper-large-v3-turbo"
-cleanup = "openai/gpt-oss-20b:nitro"
   </script>
 </section>
 
 <section data-role="decisions">
   <h2>Decyzje <span class="tag note">optional</span></h2>
   <div class="callout decision"><p>Koszt bierzemy z odpowiedzi OpenRouter, a nie z własnego cennika, bo ceny i dostawcy się zmieniają, a liczy się to, co faktycznie zeszło z kredytu.</p></div>
-  <div class="callout decision"><p>Limit dzienny przełącza na tańsze modele zamiast blokować, bo zablokowane dyktowanie w środku dnia pracy boli bardziej niż kilka centów. Twardą granicą jest limit miesięczny.</p></div>
+  <div class="callout decision"><p>Limit dzienny blokuje tak jak miesięczny, ale można go od razu zresetować przyciskiem Yes przy pigułce: prosto, a nie blokuje pracy, gdy wydatek jest świadomy.</p></div>
   <div class="callout decision"><p>Na kluczu w panelu OpenRouter ustawiony jest dodatkowo limit kredytu <b>6 $ miesięcznie</b>. To zewnętrzna bariera na wypadek błędu w liczeniu po naszej stronie.</p></div>
   <h3>Odrzucone podejścia</h3>
   <div class="cols">
     <div class="rejected"><h4>Tylko limit na kluczu w OpenRouter</h4><p>Po wyczerpaniu kredytu dyktowanie po prostu przestaje działać, bez ostrzeżenia, bez tańszych modeli i bez podziału kosztów na modele. Zostaje jako druga, zewnętrzna bariera na wypadek błędu w naszym programie.</p></div>
+    <div class="rejected"><h4>Tańsze modele po limicie dziennym</h4><p>Dwa zestawy modeli i ciche pogorszenie jakości w połowie dnia: więcej do zrozumienia niż jedno pytanie „reset?”.</p></div>
     <div class="rejected"><h4>Własny cennik w konfiguracji</h4><p>Rozjeżdża się z rzeczywistością przy każdej zmianie cen albo dostawcy. Służy tylko do szacunku, gdy OpenRouter nie poda kosztu.</p></div>
   </div>
 </section>
@@ -484,7 +480,7 @@ cleanup = "openai/gpt-oss-20b:nitro"
     <li><code>AC-koszty-i-limity-2</code> <code>suwwhisper costs</code> pokazuje wydatki dzisiejsze i miesięczne wobec limitów, liczbę dyktowań, minuty nagrań i koszt każdego modelu w miesiącu</li>
     <li><code>AC-koszty-i-limity-3</code> Bez pliku konfiguracji obowiązuje 0,50 $ dziennie i 5 $ miesięcznie, a przy pierwszym uruchomieniu powstaje plik konfiguracji z tymi wartościami</li>
     <li><code>AC-koszty-i-limity-4</code> Po pierwszym przekroczeniu 80% limitu dziennego albo miesięcznego pojawia się dokładnie jedno powiadomienie na okres</li>
-    <li><code>AC-koszty-i-limity-5</code> Gdy wydatki dzisiejsze osiągną limit dzienny, kolejne dyktowania do północy czasu lokalnego używają najtańszych modeli z konfiguracji, pierwsze z nich wywołuje powiadomienie, a pigułka przy starcie każdego pokazuje „Daily limit: cheap models”</li>
+    <li><code>AC-koszty-i-limity-5</code> Gdy wydatki dzisiejsze osiągną limit dzienny, naciśnięcie F8 od razu przerywa nagrywanie, pigułka pyta „Daily limit · reset?” z przyciskami Yes i No, a Yes (albo <code>suwwhisper reset-daily</code>) liczy limit dzienny od tej chwili od nowa; o północy czasu lokalnego limit odnawia się sam</li>
     <li><code>AC-koszty-i-limity-6</code> Gdy wydatki miesięczne osiągną limit miesięczny, naciśnięcie F8 od razu przerywa nagrywanie, pigułka pokazuje „Monthly limit reached”, powiadomienie podaje kwotę i datę odnowienia, a do OpenRouter nie trafia żadne zapytanie</li>
     <li><code>AC-koszty-i-limity-7</code> Zmiana limitów w pliku konfiguracji działa od następnego dyktowania bez restartu</li>
     <li><code>AC-koszty-i-limity-8</code> Błąd w pliku konfiguracji nie wyłącza limitów: obowiązują ostatnie poprawne ustawienia, a powiadomienie wskazuje błąd</li>

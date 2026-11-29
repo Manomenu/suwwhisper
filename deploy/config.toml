@@ -8,10 +8,6 @@ api_key_env = "OPENROUTER_API_KEY"
 stt = "mistralai/voxtral-small-transcribe-3-0"
 cleanup = "openai/gpt-oss-120b:nitro"
 
-# Po wyczerpaniu limitu dziennego, do północy.
-[models.cheap]
-stt = "openai/whisper-large-v3-turbo"
-cleanup = "openai/gpt-oss-20b:nitro"
 
 [limits]
 daily_usd = 0.50

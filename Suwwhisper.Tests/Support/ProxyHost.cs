@@ -95,6 +95,12 @@ internal sealed class ProxyHost(AppPaths paths) : IAsyncDisposable
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task ResetDaily()
+    {
+        using var response = await Client.PostAsync(new Uri("/control/reset-daily", UriKind.Relative), null);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task Correct()
     {
         using var response = await Client.PostAsync(new Uri("/control/correct", UriKind.Relative), null);

@@ -28,6 +28,9 @@ const BAR_COUNT = 34;
 const BAR_MIN = 4;
 const BAR_MAX = 22;
 const TOAST_MS = 1600;
+const ASK_MS = 10000;
+const CHIP_GAP = 8;
+const RESET_URL = 'http://127.0.0.1:8787/control/reset-daily';
 const PILL_WIDTH = 264;
 const ICONS = {
     recording: 'suwwhisper-mic-symbolic.svg',
@@ -76,6 +79,23 @@ class Pill {
         this._content.add_child(this._icon);
         this._content.add_child(this._middle);
         Main.uiGroup.add_child(this.actor);
+
+        this._ask = new St.BoxLayout({style_class: 'suwwhisper-pill suwwhisper-ask', reactive: true, visible: false, opacity: 0});
+        const yes = new St.Button({style_class: 'suwwhisper-yes', label: 'Yes', can_focus: true, reactive: true});
+        const no = new St.Button({style_class: 'suwwhisper-no', label: 'No', can_focus: true, reactive: true});
+        yes.connect('clicked', () => {
+            Gio.Subprocess.new(['curl', '-s', '-m', '2', '-X', 'POST', RESET_URL], Gio.SubprocessFlags.NONE);
+            this._closeAsk();
+        });
+        no.connect('clicked', () => {
+            this._closeAsk();
+            this._toasting = false;
+            if (this._state === 'idle')
+                this._hide();
+        });
+        this._ask.add_child(yes);
+        this._ask.add_child(no);
+        Main.layoutManager.addTopChrome(this._ask);
         this._layoutId = Main.layoutManager.connect('monitors-changed', () => this._place());
     }
 
@@ -84,6 +104,8 @@ class Pill {
         if (this._toastId)
             GLib.Source.remove(this._toastId);
         Main.layoutManager.disconnect(this._layoutId);
+        Main.layoutManager.removeChrome(this._ask);
+        this._ask.destroy();
         this.actor.destroy();
     }
 
@@ -112,12 +134,18 @@ class Pill {
         }
         this._toasting = true;
         this._stopTick();
+        const asking = kind === 'ask';
         this._show(kind === 'ok' ? 'ok' : 'warn', text);
+        if (asking)
+            this._openAsk();
+        else
+            this._closeAsk();
         if (this._toastId)
             GLib.Source.remove(this._toastId);
-        this._toastId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TOAST_MS, () => {
+        this._toastId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, asking ? ASK_MS : TOAST_MS, () => {
             this._toastId = 0;
             this._toasting = false;
+            this._closeAsk();
             if (this._state === 'idle')
                 this._hide();
             return GLib.SOURCE_REMOVE;
@@ -143,6 +171,26 @@ class Pill {
         this.actor.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: 140, mode: Clutter.AnimationMode.EASE_OUT_BACK});
     }
 
+    _openAsk() {
+        this._ask.visible = true;
+        this._place();
+        this._ask.ease({opacity: 255, duration: 140, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    _closeAsk() {
+        if (!this._ask.visible)
+            return;
+        this._ask.ease({
+            opacity: 0,
+            duration: 100,
+            mode: Clutter.AnimationMode.EASE_IN_QUAD,
+            onComplete: () => {
+                this._ask.visible = false;
+                this._place();
+            },
+        });
+    }
+
     _hide() {
         this.actor.ease({
             opacity: 0,
@@ -163,9 +211,14 @@ class Pill {
             return;
         const width = PILL_WIDTH;
         const [, height] = this.actor.get_preferred_height(width);
-        this.actor.set_position(
-            Math.floor(monitor.x + (monitor.width - width) / 2),
-            Math.floor(monitor.y + monitor.height - height - 64));
+        const [, askWidth] = this._ask.visible ? this._ask.get_preferred_width(-1) : [0, 0];
+        const x = Math.floor(monitor.x + (monitor.width - width) / 2);
+        const y = Math.floor(monitor.y + monitor.height - height - 64);
+        this.actor.set_position(x, y);
+        if (this._ask.visible) {
+            const [, askHeight] = this._ask.get_preferred_height(askWidth);
+            this._ask.set_position(x + width + CHIP_GAP, y + Math.floor((height - askHeight) / 2));
+        }
     }
 
     _startTick() {

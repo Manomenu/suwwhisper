@@ -75,6 +75,46 @@ internal static class StatusCheck
 
     public static async Task<bool> ProxyAnswers() => await Proxy() == "działa";
 
+    public static async Task<bool> Post(string path)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+        try
+        {
+            using var response = await http.PostAsync(
+                new Uri($"{Environment.GetEnvironmentVariable("SUWWHISPER_URL") ?? ServerApp.DefaultUrl}{path}"),
+                null
+            );
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+        {
+            return false;
+        }
+    }
+
+    public static async Task<string> Demo(string state)
+    {
+        var (kind, text) = state switch
+        {
+            "limit" => ("ask", "Daily limit · reset?"),
+            "monthly" => ("warn", "Monthly limit reached"),
+            "saved" => ("ok", "Correction saved (14:32)"),
+            _ => ("warn", "Old selection (14:03)"),
+        };
+        var output = await Run(
+            "gdbus",
+            "call",
+            "--session",
+            "--timeout=1",
+            "--dest=org.gnome.Shell",
+            "--object-path=/org/suwwhisper/Shell",
+            "--method=org.suwwhisper.Shell.Toast",
+            kind,
+            text
+        );
+        return output.StartsWith('(') ? $"Pokazano: {text}" : "Rozszerzenie GNOME nie działa: wyloguj się i zaloguj ponownie";
+    }
+
     private static async Task<string> Proxy()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };

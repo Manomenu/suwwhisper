@@ -30,16 +30,18 @@ internal sealed class DictationFlow(
         var now = clock.GetUtcNow();
         var limits = Limits(configs.Current());
         var tier = guard.Tier(now, limits);
-        if (tier == SpendTier.Blocked)
+        if (tier == SpendTier.MonthlyLimit)
         {
             await recorder.Cancel(cancel);
             notifier.Toast("warn", "Monthly limit reached");
             notifier.Notify(Title, SpendGuard.BlockedMessage(now, ledger.SpentInMonth(now), limits));
             return;
         }
-        if (tier == SpendTier.Cheap)
+        if (tier == SpendTier.DailyLimit)
         {
-            notifier.Toast("warn", "Daily limit: cheap models");
+            await recorder.Cancel(cancel);
+            notifier.Toast("ask", "Daily limit · reset?");
+            return;
         }
         var window = await probe.Focused(cancel);
         var mode = ModeResolver.Resolve(window, configs.Current().Modes);
@@ -54,9 +56,8 @@ internal sealed class DictationFlow(
         var context = journal.TakeRecording(now);
         var limits = Limits(config);
         var tier = guard.Tier(now, limits);
-        if (tier == SpendTier.Blocked)
+        if (tier != SpendTier.Normal)
         {
-            notifier.Notify(Title, SpendGuard.BlockedMessage(now, ledger.SpentInMonth(now), limits));
             return new TranscribeOutcome(429, "", "spending limit reached");
         }
         var seconds = WavInfo.Seconds(wav);
@@ -64,7 +65,7 @@ internal sealed class DictationFlow(
         {
             return TranscribeOutcome.Ok("");
         }
-        var models = tier == SpendTier.Cheap ? config.Models.Cheap : config.Models.Normal;
+        var models = config.Models.Normal;
         var id = NewId(now);
         var opus = AudioTranscoder.ToOpus(wav, config.Dataset.OpusBitrateKbps);
         Transcription result;
@@ -74,23 +75,23 @@ internal sealed class DictationFlow(
         }
         catch (Exception error) when (error is OpenRouterFailure or HttpRequestException or TaskCanceledException)
         {
-            Charge(id, "stt", models.Stt, new CallUsage(Failed(error), null, 0, 0, seconds, 0), tier, error.Message);
+            Charge(id, "stt", models.Stt, new CallUsage(Failed(error), null, 0, 0, seconds, 0), error.Message);
             notifier.Notify("Nie udało się rozpoznać mowy", $"{error.Message}\nNagranie zachowane: whisrs transcribe-recovery");
             return new TranscribeOutcome(502, "", error.Message);
         }
-        await Charge(id, "stt", models.Stt, result.Usage with { AudioSeconds = seconds }, tier, cancel);
+        await Charge(id, "stt", models.Stt, result.Usage with { AudioSeconds = seconds }, cancel);
         var hint = config.Dictation.Languages.FirstOrDefault();
         if (config.Dictation.Language.Length == 0 && hint is not null && Script.OutsideLatin(result.Text))
         {
             try
             {
                 var retried = await openRouter.Transcribe(opus, "ogg", models.Stt, hint, cancel);
-                await Charge(id, "stt", models.Stt, retried.Usage with { AudioSeconds = seconds }, tier, cancel);
+                await Charge(id, "stt", models.Stt, retried.Usage with { AudioSeconds = seconds }, cancel);
                 result = retried with { Usage = retried.Usage with { LatencyMs = result.Usage.LatencyMs + retried.Usage.LatencyMs } };
             }
             catch (Exception error) when (error is OpenRouterFailure or HttpRequestException or TaskCanceledException)
             {
-                Charge(id, "stt", models.Stt, new CallUsage(Failed(error), null, 0, 0, seconds, 0), tier, error.Message);
+                Charge(id, "stt", models.Stt, new CallUsage(Failed(error), null, 0, 0, seconds, 0), error.Message);
             }
         }
         if (result.Text.Length > 0 && config.Dataset.Enabled)
@@ -131,12 +132,12 @@ internal sealed class DictationFlow(
         var limits = Limits(config);
         var pending = journal.Claim(raw, now);
         var tier = pending?.Tier ?? guard.Tier(now, limits);
-        if (tier == SpendTier.Blocked)
+        if (tier != SpendTier.Normal)
         {
             return raw;
         }
         var mode = pending?.Context.Mode ?? Modes.Other;
-        var model = tier == SpendTier.Cheap ? config.Models.Cheap.Cleanup : config.Models.Normal.Cleanup;
+        var model = config.Models.Normal.Cleanup;
         var id = pending?.Id ?? NewId(now);
         string? cleaned = null;
         using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(config.Dictation.CleanupTimeoutMs), clock);
@@ -149,16 +150,16 @@ internal sealed class DictationFlow(
                 timeout.Token
             );
             cleaned = Unwrap(result.Text);
-            await Charge(id, "cleanup", model, result.Usage, tier, cancel);
+            await Charge(id, "cleanup", model, result.Usage, cancel);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            Charge(id, "cleanup", model, new CallUsage(0, null, 0, 0, 0, config.Dictation.CleanupTimeoutMs), tier, "timeout");
+            Charge(id, "cleanup", model, new CallUsage(0, null, 0, 0, 0, config.Dictation.CleanupTimeoutMs), "timeout");
             notifier.Toast("warn", "Not cleaned up (timeout)");
         }
         catch (Exception error) when (error is OpenRouterFailure or HttpRequestException)
         {
-            Charge(id, "cleanup", model, new CallUsage(Failed(error), null, 0, 0, 0, 0), tier, error.Message);
+            Charge(id, "cleanup", model, new CallUsage(Failed(error), null, 0, 0, 0, 0), error.Message);
             notifier.Toast("warn", "Not cleaned up (error)");
         }
         if (pending is not null && config.Dataset.Enabled)
@@ -181,6 +182,12 @@ internal sealed class DictationFlow(
         Warn(limits);
         var typed = string.IsNullOrWhiteSpace(cleaned) ? raw : cleaned;
         return mode == Modes.Terminal ? OneLine(typed) : typed;
+    }
+
+    public void ResetDailyLimit()
+    {
+        guard.ResetDaily(clock.GetUtcNow());
+        notifier.Toast("ok", "Daily limit reset");
     }
 
     public async Task Correct(CancellationToken cancel)
@@ -256,14 +263,14 @@ internal sealed class DictationFlow(
         }
     }
 
-    private async Task Charge(string id, string kind, string model, CallUsage usage, SpendTier tier, CancellationToken cancel)
+    private async Task Charge(string id, string kind, string model, CallUsage usage, CancellationToken cancel)
     {
         var estimated = usage.CostUsd is null;
         var cost = usage.CostUsd ?? await prices.Estimate(model, usage, cancel) ?? 0;
-        Charge(id, kind, model, usage with { CostUsd = cost }, tier, null, estimated);
+        Charge(id, kind, model, usage with { CostUsd = cost }, null, estimated);
     }
 
-    private void Charge(string id, string kind, string model, CallUsage usage, SpendTier tier, string? error, bool estimated = false) =>
+    private void Charge(string id, string kind, string model, CallUsage usage, string? error, bool estimated = false) =>
         ledger.Add(
             new CostEntry
             {
@@ -278,7 +285,6 @@ internal sealed class DictationFlow(
                 CostUsd = usage.CostUsd ?? 0,
                 Estimated = estimated,
                 LatencyMs = usage.LatencyMs,
-                Tier = tier == SpendTier.Cheap ? "cheap" : "normal",
                 Error = error,
             }
         );

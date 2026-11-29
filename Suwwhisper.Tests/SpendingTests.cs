@@ -61,7 +61,7 @@ public sealed class SpendingTests
     [Trait("criterion", "AC-koszty-i-limity-4")]
     public async Task AC_koszty_i_limity_4_crossing_80_percent_warns_once_per_period()
     {
-        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.001\nmonthly_usd = 5\n");
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.0006\nmonthly_usd = 5\n");
         host.OpenRouter.SttCost = 0.0004m;
         host.OpenRouter.CleanupCost = 0.0001m;
 
@@ -73,23 +73,38 @@ public sealed class SpendingTests
 
     [Fact]
     [Trait("criterion", "AC-koszty-i-limity-5")]
-    public async Task AC_koszty_i_limity_5_after_the_daily_limit_the_cheap_models_are_used_until_midnight()
+    public async Task AC_koszty_i_limity_5_after_the_daily_limit_f8_stops_and_offers_a_reset()
     {
         await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.0005\nmonthly_usd = 5\n");
+        await host.Dictate();
 
+        await host.RecordStart();
+        using var blocked = await host.Transcribe();
+
+        Assert.Equal(1, host.Recorder.Cancelled);
+        Assert.Contains("ask: Daily limit · reset?", host.Notifier.Toasts);
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
+
+        await host.ResetDaily();
         await host.Dictate();
+
+        Assert.Contains("ok: Daily limit reset", host.Notifier.Toasts);
+        Assert.Equal(2, host.OpenRouter.Bodies("/audio/transcriptions").Count());
+        Assert.Equal(1, host.Recorder.Cancelled);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-5")]
+    public async Task AC_koszty_i_limity_5_the_daily_limit_starts_again_at_midnight()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.0005\nmonthly_usd = 5\n");
         await host.Dictate();
-        var exhaustedNotices = host.Notifier.Shown.Count(n => n.Contains("Limit dzienny wyczerpany", StringComparison.Ordinal));
         host.Clock.Advance(TimeSpan.FromDays(1));
+
         await host.Dictate();
 
-        var models = host.OpenRouter.Bodies("/audio/transcriptions").Select(b => b?["model"]?.GetValue<string>()).ToList();
-        Assert.Equal(
-            ["mistralai/voxtral-small-transcribe-3-0", "openai/whisper-large-v3-turbo", "mistralai/voxtral-small-transcribe-3-0"],
-            models
-        );
-        Assert.Equal(1, exhaustedNotices);
-        Assert.Contains("warn: Daily limit: cheap models", host.Notifier.Toasts);
+        Assert.Equal(0, host.Recorder.Cancelled);
+        Assert.Equal(2, host.OpenRouter.Bodies("/audio/transcriptions").Count());
     }
 
     [Fact]

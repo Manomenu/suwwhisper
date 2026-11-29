@@ -12,22 +12,35 @@ internal sealed class SpendGuard(CostLedger ledger, string warningsFile)
     {
         if (limits.DailyUsd <= 0 || limits.MonthlyUsd <= 0 || ledger.SpentInMonth(now) >= limits.MonthlyUsd)
         {
-            return SpendTier.Blocked;
+            return SpendTier.MonthlyLimit;
         }
-        return ledger.SpentOnDay(now) >= limits.DailyUsd ? SpendTier.Cheap : SpendTier.Normal;
+        return SpentToday(now) >= limits.DailyUsd ? SpendTier.DailyLimit : SpendTier.Normal;
+    }
+
+    public decimal SpentToday(DateTimeOffset now)
+    {
+        var local = now.ToLocalTime();
+        var midnight = new DateTimeOffset(local.Date, local.Offset);
+        var reset = DailyReset();
+        return ledger.SpentSince(reset is { } at && at > midnight ? at : midnight);
+    }
+
+    public void ResetDaily(DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(warningsFile)) ?? ".");
+            File.WriteAllText(ResetFile, now.ToString("O", CultureInfo.InvariantCulture));
+        }
     }
 
     public IReadOnlyList<string> Warnings(DateTimeOffset now, SpendLimits limits)
     {
         var local = now.ToLocalTime();
-        var day = ledger.SpentOnDay(now);
+        var day = SpentToday(now);
         var month = ledger.SpentInMonth(now);
         var messages = new List<string>();
-        if (day >= limits.DailyUsd && Once($"cheap:{local:yyyy-MM-dd}"))
-        {
-            messages.Add($"Limit dzienny wyczerpany ({Usd(day)} / {Usd(limits.DailyUsd)}), do północy tańsze modele");
-        }
-        else if (day >= limits.DailyUsd * limits.WarnAt && Once($"warn-day:{local:yyyy-MM-dd}"))
+        if (day < limits.DailyUsd && day >= limits.DailyUsd * limits.WarnAt && Once($"warn-day:{local:yyyy-MM-dd}"))
         {
             messages.Add($"Wykorzystano {Percent(limits.WarnAt)} dziennego limitu ({Usd(day)} / {Usd(limits.DailyUsd)})");
         }
@@ -48,6 +61,25 @@ internal sealed class SpendGuard(CostLedger ledger, string warningsFile)
     public static string Usd(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture) + " $";
 
     private static string Percent(decimal share) => (share * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
+
+    private string ResetFile => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(warningsFile)) ?? ".", "daily-reset");
+
+    private DateTimeOffset? DailyReset()
+    {
+        lock (_gate)
+        {
+            return
+                File.Exists(ResetFile)
+                && DateTimeOffset.TryParse(
+                    File.ReadAllText(ResetFile).Trim(),
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var at
+                )
+                ? at
+                : null;
+        }
+    }
 
     private bool Once(string key)
     {

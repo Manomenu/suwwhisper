@@ -10,6 +10,7 @@ internal static class DictationEndpoints
         app.MapPost("/v1/chat/completions", Complete);
         app.MapPost("/control/record-start", RecordStart);
         app.MapPost("/control/correct", Correct);
+        app.MapPost("/control/reset-daily", ResetDaily);
     }
 
     private static async Task<IResult> Transcribe(HttpRequest request, DictationFlow flow, CancellationToken cancel)
@@ -53,6 +54,12 @@ internal static class DictationEndpoints
     private static async Task<IResult> RecordStart(DictationFlow flow, CancellationToken cancel)
     {
         await flow.RecordStart(cancel);
+        return Results.NoContent();
+    }
+
+    private static IResult ResetDaily(DictationFlow flow)
+    {
+        flow.ResetDailyLimit();
         return Results.NoContent();
     }
 
