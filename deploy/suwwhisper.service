@@ -1,0 +1,15 @@
+[Unit]
+Description=suwwhisper dictation proxy (whisrs <-> OpenRouter)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/suwwhisper/secrets.env
+WorkingDirectory=%h/.local/lib/suwwhisper
+ExecStart=%h/.local/lib/suwwhisper/suwwhisper serve
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

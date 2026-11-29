@@ -1,0 +1,15 @@
+[Unit]
+Description=whisrs dictation daemon (configured by suwwhisper)
+PartOf=graphical-session.target
+After=graphical-session.target suwwhisper.service
+Wants=suwwhisper.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/whisrsd
+Restart=on-failure
+RestartSec=3
+PassEnvironment=WAYLAND_DISPLAY DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR
+
+[Install]
+WantedBy=graphical-session.target

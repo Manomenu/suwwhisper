@@ -1,0 +1,42 @@
+# suwwhisper: konfiguracja. Zmiany działają od następnego dyktowania.
+
+[openrouter]
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+
+[models.normal]
+stt = "microsoft/mai-transcribe-2"
+cleanup = "openai/gpt-oss-120b:nitro"
+
+# Po wyczerpaniu limitu dziennego, do północy.
+[models.cheap]
+stt = "openai/whisper-large-v3-turbo"
+cleanup = "openai/gpt-oss-20b:nitro"
+
+[limits]
+daily_usd = 0.50
+monthly_usd = 5.00
+warn_at = 0.8
+
+[dictation]
+# Pusty = model sam rozpoznaje język, także mieszankę polskiego i angielskiego w jednej wypowiedzi.
+# Kod języka (np. "pl") wymusza jeden język.
+language = ""
+cleanup_timeout_ms = 3000
+correction_window_minutes = 15
+
+[dataset]
+enabled = true
+opus_bitrate_kbps = 16
+
+# Tryb wg aplikacji aktywnej przy starcie nagrywania. Pierwsza pasująca reguła wygrywa,
+# brak dopasowania = "other". app: fragment id aplikacji lub klasy okna, title: fragment tytułu.
+[[modes.rules]]
+mode = "messenger"
+app = ["signal", "whatsapp", "telegram", "beeper"]
+title = ["Messenger", "WhatsApp", "Signal", "Telegram", "Instagram"]
+
+[[modes.rules]]
+mode = "team"
+app = ["slack", "teams", "discord", "mattermost", "thunderbird", "evolution"]
+title = ["Slack", "Microsoft Teams", "Discord", "Mattermost", "Gmail", "Outlook"]

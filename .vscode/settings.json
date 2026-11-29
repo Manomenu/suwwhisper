@@ -1,0 +1,13 @@
+{
+    "editor.formatOnSave": true,
+    "[csharp]": { "editor.defaultFormatter": "csharpier.csharpier-vscode" },
+    "yaml.schemas": { "./node_modules/@maniumek/suwgate/schema/suwgate.schema.json": "suwgate.yml" },
+    "dotnet.defaultSolution": "Suwwhisper.slnx",
+    "dotnet.testWindow.useTestingPlatformProtocol": true,
+    "files.exclude": {
+        "**/bin": true,
+        "**/obj": true,
+        "**/TestResults": true,
+        "**/node_modules": true
+    }
+}

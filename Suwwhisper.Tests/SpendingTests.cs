@@ -1,0 +1,132 @@
+using System.Net;
+using System.Text.Json;
+using Suwwhisper.Cli;
+using Suwwhisper.Tests.Support;
+
+namespace Suwwhisper.Tests;
+
+public sealed class SpendingTests
+{
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-1")]
+    public async Task AC_koszty_i_limity_1_every_call_writes_one_cost_line()
+    {
+        await using var host = await ProxyHost.Start();
+
+        await host.Dictate();
+
+        var lines = await File.ReadAllLinesAsync(host.Paths.CostLog, TestContext.Current.CancellationToken);
+        Assert.Equal(2, lines.Length);
+        using var stt = JsonDocument.Parse(lines[0]);
+        using var cleanup = JsonDocument.Parse(lines[1]);
+        Assert.Equal("stt", stt.RootElement.GetProperty("kind").GetString());
+        Assert.Equal(2.0, stt.RootElement.GetProperty("audio_seconds").GetDouble(), 1);
+        Assert.Equal(0.0003m, stt.RootElement.GetProperty("cost_usd").GetDecimal());
+        Assert.Equal("cleanup", cleanup.RootElement.GetProperty("kind").GetString());
+        Assert.Equal(600, cleanup.RootElement.GetProperty("tokens_in").GetInt32());
+        Assert.Equal(stt.RootElement.GetProperty("dictation").GetString(), cleanup.RootElement.GetProperty("dictation").GetString());
+        Assert.False(string.IsNullOrEmpty(stt.RootElement.GetProperty("model").GetString()));
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-2")]
+    public async Task AC_koszty_i_limity_2_costs_shows_today_month_and_each_model()
+    {
+        await using var host = await ProxyHost.Start();
+        await host.Dictate();
+
+        var report = CommandLine.Costs(host.Paths, host.Clock.GetUtcNow());
+
+        Assert.Contains("Dziś      0.001 $ / 0.500 $   1 dyktowań", report, StringComparison.Ordinal);
+        Assert.Contains("Miesiąc   0.001 $ / 5.000 $", report, StringComparison.Ordinal);
+        Assert.Contains("microsoft/mai-transcribe-2", report, StringComparison.Ordinal);
+        Assert.Contains("openai/gpt-oss-120b:nitro", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-3")]
+    public async Task AC_koszty_i_limity_3_without_a_config_the_defaults_apply_and_the_file_is_written()
+    {
+        await using var host = await ProxyHost.Start(writeConfig: false);
+
+        using var response = await host.Client.GetAsync(new Uri("/health", UriKind.Relative), TestContext.Current.CancellationToken);
+        await host.RecordStart();
+
+        var written = await File.ReadAllTextAsync(host.Paths.ConfigFile, TestContext.Current.CancellationToken);
+        Assert.Contains("daily_usd = 0.50", written, StringComparison.Ordinal);
+        Assert.Contains("monthly_usd = 5.00", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-4")]
+    public async Task AC_koszty_i_limity_4_crossing_80_percent_warns_once_per_period()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.001\nmonthly_usd = 5\n");
+        host.OpenRouter.SttCost = 0.0004m;
+        host.OpenRouter.CleanupCost = 0.0001m;
+
+        await host.Dictate();
+        await host.Dictate();
+
+        Assert.Single(host.Notifier.Shown, n => n.Contains("80% dziennego limitu", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-5")]
+    public async Task AC_koszty_i_limity_5_after_the_daily_limit_the_cheap_models_are_used_until_midnight()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 0.0005\nmonthly_usd = 5\n");
+
+        await host.Dictate();
+        await host.Dictate();
+        var exhaustedNotices = host.Notifier.Shown.Count(n => n.Contains("Limit dzienny wyczerpany", StringComparison.Ordinal));
+        host.Clock.Advance(TimeSpan.FromDays(1));
+        await host.Dictate();
+
+        var models = host.OpenRouter.Bodies("/audio/transcriptions").Select(b => b?["model"]?.GetValue<string>()).ToList();
+        Assert.Equal(["microsoft/mai-transcribe-2", "openai/whisper-large-v3-turbo", "microsoft/mai-transcribe-2"], models);
+        Assert.Equal(1, exhaustedNotices);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-6")]
+    public async Task AC_koszty_i_limity_6_after_the_monthly_limit_nothing_is_sent_and_the_renewal_is_shown()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 1\nmonthly_usd = 0.0004\n");
+        await host.Dictate();
+        var callsBefore = host.OpenRouter.Calls.Count;
+
+        using var blocked = await host.Transcribe();
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
+        Assert.Equal(callsBefore, host.OpenRouter.Calls.Count);
+        Assert.Contains(host.Notifier.Shown, n => n.Contains("Odnowi się 2026-12-01", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-7")]
+    public async Task AC_koszty_i_limity_7_a_changed_limit_applies_to_the_next_dictation()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 1\nmonthly_usd = 0.0004\n");
+        await host.Dictate();
+
+        host.WriteConfig(ProxyHost.TestKeyConfig + "[limits]\ndaily_usd = 1\nmonthly_usd = 7\n");
+        using var response = await host.Transcribe();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-koszty-i-limity-8")]
+    public async Task AC_koszty_i_limity_8_a_broken_config_keeps_the_last_good_limits_and_notifies()
+    {
+        await using var host = await ProxyHost.Start("[limits]\ndaily_usd = 1\nmonthly_usd = 0.0004\n");
+        await host.Dictate();
+
+        host.WriteConfig("[limits\nmonthly_usd = 7\n");
+        using var response = await host.Transcribe();
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Contains(host.Notifier.Shown, n => n.StartsWith("Błąd w config.toml", StringComparison.Ordinal));
+    }
+}

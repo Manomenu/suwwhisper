@@ -1,0 +1,10 @@
+{
+  "projects": {
+    "Suwwhisper": {
+      "layers": ["Cli", "Api", "Dictation", "Dataset", "Spending", "Desktop", "OpenRouter", "Settings"],
+      "internalsVisibleTo": ["Suwwhisper.Gate", "Suwwhisper.Tests"]
+    },
+    "Suwwhisper.Tests": { "references": ["Suwwhisper"] },
+    "Suwwhisper.Gate": { "references": ["Suwwhisper"] }
+  }
+}

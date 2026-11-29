@@ -1,0 +1,95 @@
+using System.Net;
+using Suwwhisper.Desktop;
+using Suwwhisper.Tests.Support;
+
+namespace Suwwhisper.Tests;
+
+public sealed class DictationTests
+{
+    [Fact]
+    [Trait("criterion", "AC-dyktowanie-1")]
+    public async Task AC_dyktowanie_1_whisrs_gets_the_transcript_then_the_cleaned_text()
+    {
+        await using var host = await ProxyHost.Start();
+        host.OpenRouter.Transcript = "yyy hej, będę o siódmej";
+        host.OpenRouter.Cleaned = "Hej, będę o siódmej";
+
+        using var transcribed = await host.Transcribe();
+        var transcript = await transcribed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var cleaned = await host.Cleanup("yyy hej, będę o siódmej");
+
+        Assert.Equal(HttpStatusCode.OK, transcribed.StatusCode);
+        Assert.Contains("yyy hej, będę o siódmej", transcript, StringComparison.Ordinal);
+        Assert.Equal("Hej, będę o siódmej", cleaned);
+        var sttBody = Assert.Single(host.OpenRouter.Bodies("/audio/transcriptions"));
+        Assert.Equal("ogg", sttBody?["input_audio"]?["format"]?.GetValue<string>());
+        var chat = Assert.Single(host.OpenRouter.Bodies("/chat/completions"));
+        Assert.Equal("<transcript>\nyyy hej, będę o siódmej\n</transcript>", chat?["messages"]?[1]?["content"]?.GetValue<string>());
+    }
+
+    [Theory]
+    [Trait("criterion", "AC-dyktowanie-8")]
+    [InlineData("com.slack.Slack.desktop", "", "Slack | general", "team")]
+    [InlineData("org.mozilla.firefox.desktop", "firefox", "Messenger | Facebook", "messenger")]
+    [InlineData("org.signal.Signal.desktop", "Signal", "Signal", "messenger")]
+    [InlineData("org.gnome.Ptyxis.desktop", "ptyxis", "claude", "other")]
+    [InlineData("", "", "", "other")]
+    public async Task AC_dyktowanie_8_the_mode_follows_the_app_focused_when_recording_starts(
+        string app,
+        string wmClass,
+        string title,
+        string mode
+    )
+    {
+        await using var host = await ProxyHost.StartWithShippedConfig();
+        host.Window.Window = new FocusedWindow(app, wmClass, title);
+
+        await host.Dictate();
+
+        var chat = Assert.Single(host.OpenRouter.Bodies("/chat/completions"));
+        Assert.Contains($"Mode: {mode}\n", chat?["messages"]?[0]?["content"]?.GetValue<string>(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-dyktowanie-9")]
+    public async Task AC_dyktowanie_9_slow_cleanup_types_the_raw_transcript_and_notifies()
+    {
+        await using var host = await ProxyHost.Start("[dictation]\ncleanup_timeout_ms = 3000\n");
+        host.OpenRouter.CleanupHangsAfter = () => host.Clock.Advance(TimeSpan.FromMilliseconds(3001));
+
+        var typed = await host.Dictate("yyy surowy tekst");
+
+        Assert.Equal("yyy surowy tekst", typed);
+        Assert.Contains(host.Notifier.Shown, n => n.StartsWith("Tekst nieuporządkowany", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-dyktowanie-10")]
+    public async Task AC_dyktowanie_10_failed_recognition_types_nothing_notifies_and_points_to_the_recovery()
+    {
+        await using var host = await ProxyHost.Start();
+        host.OpenRouter.SttStatus = HttpStatusCode.BadGateway;
+
+        using var response = await host.Transcribe();
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.DoesNotContain(
+            "\"text\"",
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken),
+            StringComparison.Ordinal
+        );
+        Assert.Contains(host.Notifier.Shown, n => n.Contains("whisrs transcribe-recovery", StringComparison.Ordinal));
+        Assert.Empty(host.OpenRouter.Bodies("/chat/completions"));
+    }
+
+    [Fact]
+    public async Task Silence_shorter_than_half_a_second_is_not_sent()
+    {
+        await using var host = await ProxyHost.Start();
+
+        using var response = await host.Transcribe(0.3);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(host.OpenRouter.Calls);
+    }
+}

@@ -1,0 +1,4 @@
+profiles: [dotnet]
+settings:
+  agents-file:
+    acronyms: [GNOME, LLM, CLI, WAV, API, AC, OGG, URL, JSON, TOML, ID]

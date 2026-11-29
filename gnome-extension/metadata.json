@@ -1,0 +1,7 @@
+{
+  "uuid": "suwwhisper@manomenu.github.io",
+  "name": "suwwhisper",
+  "description": "Gives the suwwhisper dictation proxy the focused application (for the cleanup mode) and the primary selection (for corrections) over D-Bus.",
+  "shell-version": ["49", "50", "51"],
+  "url": "https://github.com/Manomenu/suwwhisper"
+}

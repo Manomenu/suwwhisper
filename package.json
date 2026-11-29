@@ -1,0 +1,8 @@
+{
+  "name": "suwwhisper",
+  "private": true,
+  "packageManager": "pnpm@11.28.13",
+  "devDependencies": {
+    "@maniumek/suwgate": "0.12.1"
+  }
+}

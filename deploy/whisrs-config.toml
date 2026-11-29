@@ -1,0 +1,23 @@
+[general]
+backend = "asr-sidecar"
+language = "auto"
+llm_post_process = true
+llm_instruction = "suwwhisper"
+remove_filler_words = false
+audio_feedback = true
+history = false
+notify = true
+tray = false
+overlay = false
+
+[asr-sidecar]
+url = "http://127.0.0.1:8787/v1/audio/transcriptions"
+model = "suwwhisper"
+
+[llm]
+api_url = "http://127.0.0.1:8787/v1/chat/completions"
+model = "suwwhisper"
+api_key = "not-needed"
+
+[hooks]
+on_record_start = "curl -s -m 1 -X POST http://127.0.0.1:8787/control/record-start"

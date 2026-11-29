@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Suwwhisper/Suwwhisper.csproj" />
+  <Project Path="Suwwhisper.Tests/Suwwhisper.Tests.csproj" />
+  <Project Path="Suwwhisper.Gate/Suwwhisper.Gate.csproj" />
+</Solution>

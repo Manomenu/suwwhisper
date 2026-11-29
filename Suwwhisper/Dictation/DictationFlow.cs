@@ -1,0 +1,237 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Suwwhisper.Dataset;
+using Suwwhisper.Desktop;
+using Suwwhisper.OpenRouter;
+using Suwwhisper.Settings;
+using Suwwhisper.Spending;
+
+namespace Suwwhisper.Dictation;
+
+internal sealed class DictationFlow(
+    ConfigSource configs,
+    CleanupPrompt prompt,
+    OpenRouterClient openRouter,
+    PriceList prices,
+    CostLedger ledger,
+    SpendGuard guard,
+    DatasetStore dataset,
+    DictationJournal journal,
+    WindowProbe probe,
+    Notifier notifier,
+    TimeProvider clock
+)
+{
+    private const string Title = "suwwhisper";
+
+    public async Task RecordStart(CancellationToken cancel)
+    {
+        var window = await probe.Focused(cancel);
+        var mode = ModeResolver.Resolve(window, configs.Current().Modes);
+        journal.StartRecording(new RecordingContext(mode, window, clock.GetUtcNow()));
+    }
+
+    public async Task<TranscribeOutcome> Transcribe(byte[] wav, CancellationToken cancel)
+    {
+        var now = clock.GetUtcNow();
+        var config = configs.Current();
+        var context = journal.TakeRecording(now);
+        var limits = Limits(config);
+        var tier = guard.Tier(now, limits);
+        if (tier == SpendTier.Blocked)
+        {
+            notifier.Notify(Title, SpendGuard.BlockedMessage(now, ledger.SpentInMonth(now), limits));
+            return new TranscribeOutcome(429, "", "spending limit reached");
+        }
+        var seconds = WavInfo.Seconds(wav);
+        if (seconds < 0.5)
+        {
+            return TranscribeOutcome.Ok("");
+        }
+        var models = tier == SpendTier.Cheap ? config.Models.Cheap : config.Models.Normal;
+        var id = now.ToLocalTime().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture);
+        var opus = AudioTranscoder.ToOpus(wav, config.Dataset.OpusBitrateKbps);
+        Transcription result;
+        try
+        {
+            result = await openRouter.Transcribe(opus, "ogg", models.Stt, config.Dictation.Language, cancel);
+        }
+        catch (Exception error) when (error is OpenRouterFailure or HttpRequestException or TaskCanceledException)
+        {
+            Charge(id, "stt", models.Stt, new CallUsage(Failed(error), null, 0, 0, seconds, 0), tier, error.Message);
+            notifier.Notify("Nie udało się rozpoznać mowy", $"{error.Message}\nNagranie zachowane: whisrs transcribe-recovery");
+            return new TranscribeOutcome(502, "", error.Message);
+        }
+        await Charge(id, "stt", models.Stt, result.Usage with { AudioSeconds = seconds }, tier, cancel);
+        if (result.Text.Length > 0 && config.Dataset.Enabled)
+        {
+            dataset.Append(
+                new DatasetEvent
+                {
+                    Type = "dictation",
+                    Id = id,
+                    At = now,
+                    Mode = context.Mode,
+                    App = context.Window.App,
+                    WmClass = context.Window.WmClass,
+                    Title = context.Window.Title,
+                    Language = config.Dictation.Language,
+                    Audio = dataset.SaveAudio(id, opus),
+                    AudioSeconds = seconds,
+                    Raw = result.Text,
+                    SttModel = models.Stt,
+                    SttMs = result.Usage.LatencyMs,
+                }
+            );
+        }
+        journal.Transcribed(new PendingDictation(id, result.Text, context, clock.GetUtcNow(), result.Usage.LatencyMs, tier));
+        Warn(limits);
+        return TranscribeOutcome.Ok(result.Text);
+    }
+
+    public async Task<string> Cleanup(JsonNode? whisrsRequest, CancellationToken cancel)
+    {
+        var raw = WhisrsText.Extract(whisrsRequest);
+        if (raw.Length == 0)
+        {
+            return "";
+        }
+        var now = clock.GetUtcNow();
+        var config = configs.Current();
+        var limits = Limits(config);
+        var pending = journal.Claim(raw, now);
+        var tier = pending?.Tier ?? guard.Tier(now, limits);
+        if (tier == SpendTier.Blocked)
+        {
+            return raw;
+        }
+        var mode = pending?.Context.Mode ?? Modes.Other;
+        var model = tier == SpendTier.Cheap ? config.Models.Cheap.Cleanup : config.Models.Normal.Cleanup;
+        var id = pending?.Id ?? now.ToLocalTime().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture);
+        string? cleaned = null;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(config.Dictation.CleanupTimeoutMs), clock);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel, deadline.Token);
+        try
+        {
+            var result = await openRouter.Complete(
+                model,
+                [new ChatTurn("system", prompt.Render(mode)), new ChatTurn("user", $"<transcript>\n{raw}\n</transcript>")],
+                timeout.Token
+            );
+            cleaned = Unwrap(result.Text);
+            await Charge(id, "cleanup", model, result.Usage, tier, cancel);
+        }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        {
+            Charge(id, "cleanup", model, new CallUsage(0, null, 0, 0, 0, config.Dictation.CleanupTimeoutMs), tier, "timeout");
+            notifier.Notify(
+                "Tekst nieuporządkowany",
+                $"Porządkowanie trwało dłużej niż {config.Dictation.CleanupTimeoutMs} ms, wpisano surową transkrypcję"
+            );
+        }
+        catch (Exception error) when (error is OpenRouterFailure or HttpRequestException)
+        {
+            Charge(id, "cleanup", model, new CallUsage(Failed(error), null, 0, 0, 0, 0), tier, error.Message);
+            notifier.Notify("Tekst nieuporządkowany", $"{error.Message}\nWpisano surową transkrypcję");
+        }
+        if (pending is not null && config.Dataset.Enabled)
+        {
+            var done = clock.GetUtcNow();
+            dataset.Append(
+                new DatasetEvent
+                {
+                    Type = "cleanup",
+                    Id = pending.Id,
+                    At = done,
+                    Cleaned = cleaned,
+                    CleanupModel = model,
+                    PromptVersion = prompt.Version,
+                    CleanupMs = (long)(done - pending.TranscribedAt).TotalMilliseconds,
+                    TotalMs = pending.SttMs + (long)(done - pending.TranscribedAt).TotalMilliseconds,
+                }
+            );
+        }
+        Warn(limits);
+        return string.IsNullOrWhiteSpace(cleaned) ? raw : cleaned;
+    }
+
+    public async Task Correct(CancellationToken cancel)
+    {
+        var config = configs.Current();
+        if (!config.Dataset.Enabled)
+        {
+            notifier.Notify(Title, "Zbieranie danych jest wyłączone, poprawka nie została zapisana");
+            return;
+        }
+        var text = (await probe.PrimarySelection(cancel)).Trim();
+        if (text.Length == 0)
+        {
+            notifier.Notify(Title, "Zaznacz poprawiony tekst i naciśnij F9 jeszcze raz");
+            return;
+        }
+        var now = clock.GetUtcNow();
+        var records = dataset.Records();
+        var last = records.Count > 0 ? records[^1] : null;
+        var window = TimeSpan.FromMinutes(config.Dictation.CorrectionWindowMinutes);
+        if (last is null || now - last.At > window)
+        {
+            notifier.Notify(
+                Title,
+                $"Brak dyktowania z ostatnich {config.Dictation.CorrectionWindowMinutes} minut, poprawka nie została zapisana"
+            );
+            return;
+        }
+        dataset.Append(
+            new DatasetEvent
+            {
+                Type = "correction",
+                Id = last.Id,
+                At = now,
+                Corrected = text,
+            }
+        );
+        notifier.Notify(Title, $"Zapisano poprawkę do dyktowania z {last.At.ToLocalTime():HH:mm}");
+    }
+
+    private static SpendLimits Limits(AppConfig config) => new(config.Limits.DailyUsd, config.Limits.MonthlyUsd, config.Limits.WarnAt);
+
+    private static decimal Failed(Exception error) => error is OpenRouterFailure failure ? failure.Cost : 0;
+
+    private static string Unwrap(string text) =>
+        text.Replace("<transcript>", "", StringComparison.Ordinal).Replace("</transcript>", "", StringComparison.Ordinal).Trim();
+
+    private void Warn(SpendLimits limits)
+    {
+        foreach (var message in guard.Warnings(clock.GetUtcNow(), limits))
+        {
+            notifier.Notify(Title, message);
+        }
+    }
+
+    private async Task Charge(string id, string kind, string model, CallUsage usage, SpendTier tier, CancellationToken cancel)
+    {
+        var estimated = usage.CostUsd is null;
+        var cost = usage.CostUsd ?? await prices.Estimate(model, usage, cancel) ?? 0;
+        Charge(id, kind, model, usage with { CostUsd = cost }, tier, null, estimated);
+    }
+
+    private void Charge(string id, string kind, string model, CallUsage usage, SpendTier tier, string? error, bool estimated = false) =>
+        ledger.Add(
+            new CostEntry
+            {
+                At = clock.GetUtcNow(),
+                Dictation = id,
+                Kind = kind,
+                Model = model,
+                Provider = usage.Provider,
+                AudioSeconds = usage.AudioSeconds,
+                TokensIn = usage.TokensIn,
+                TokensOut = usage.TokensOut,
+                CostUsd = usage.CostUsd ?? 0,
+                Estimated = estimated,
+                LatencyMs = usage.LatencyMs,
+                Tier = tier == SpendTier.Cheap ? "cheap" : "normal",
+                Error = error,
+            }
+        );
+}

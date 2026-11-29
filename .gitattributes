@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+*.ogg binary
+*.wav binary
+*.png binary
+
+**/packages.lock.json linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
