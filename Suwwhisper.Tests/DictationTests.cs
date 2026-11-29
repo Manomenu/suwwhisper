@@ -34,7 +34,9 @@ public sealed class DictationTests
     [InlineData("org.signal.Signal.desktop", "Signal", "Signal", "messenger")]
     [InlineData("com.discordapp.Discord.desktop", "discord", "#general | Discord", "casual")]
     [InlineData("org.mozilla.firefox.desktop", "firefox", "#memes | Discord — Mozilla Firefox", "casual")]
-    [InlineData("org.gnome.Ptyxis.desktop", "ptyxis", "claude", "other")]
+    [InlineData("org.gnome.Ptyxis.desktop", "ptyxis", "claude", "terminal")]
+    [InlineData("herdr-app.desktop", "herdr-app", "claude", "terminal")]
+    [InlineData("org.gnome.TextEditor.desktop", "gnome-text-editor", "notatki.md", "other")]
     [InlineData("", "", "", "other")]
     public async Task AC_dyktowanie_8_the_mode_follows_the_app_focused_when_recording_starts(
         string app,
@@ -130,6 +132,19 @@ public sealed class DictationTests
 
         Assert.Equal(["mode: team"], host.Notifier.Toasts);
         Assert.Contains("audio_feedback = false", whisrs, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("criterion", "AC-dyktowanie-13")]
+    public async Task AC_dyktowanie_13_in_a_terminal_the_typed_text_never_contains_a_line_break()
+    {
+        await using var host = await ProxyHost.StartWithShippedConfig();
+        host.Window.Window = new FocusedWindow("herdr-app.desktop", "herdr-app", "claude");
+        host.OpenRouter.Cleaned = "Kup:\n- mleko\n- jajka\n- mąkę";
+
+        var typed = await host.Dictate("kup mleko jajka i mąkę");
+
+        Assert.Equal("Kup: - mleko - jajka - mąkę", typed);
     }
 
     [Fact]

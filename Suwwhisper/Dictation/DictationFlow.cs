@@ -164,7 +164,8 @@ internal sealed class DictationFlow(
             );
         }
         Warn(limits);
-        return string.IsNullOrWhiteSpace(cleaned) ? raw : cleaned;
+        var typed = string.IsNullOrWhiteSpace(cleaned) ? raw : cleaned;
+        return mode == Modes.Terminal ? OneLine(typed) : typed;
     }
 
     public async Task Correct(CancellationToken cancel)
@@ -218,6 +219,9 @@ internal sealed class DictationFlow(
         );
         notifier.Toast("ok", $"Correction saved ({last.At.ToLocalTime():HH:mm})");
     }
+
+    private static string OneLine(string text) =>
+        string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
     private static string NewId(DateTimeOffset now) =>
         $"{now.ToLocalTime().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture)}-{Guid.NewGuid().ToString("N")[..4]}";

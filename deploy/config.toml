@@ -40,6 +40,11 @@ app = ["signal", "whatsapp", "telegram", "beeper"]
 title = ["Messenger", "WhatsApp", "Signal", "Telegram", "Instagram"]
 
 [[modes.rules]]
+mode = "terminal"
+app = ["herdr", "ptyxis", "org.gnome.console", "gnome-terminal", "kitty", "alacritty", "wezterm", "ghostty", "foot", "konsole", "tilix", "terminator"]
+title = []
+
+[[modes.rules]]
 mode = "casual"
 app = ["discord"]
 title = ["Discord"]

@@ -200,7 +200,7 @@ public sealed class DatasetTests
         Assert.Equal(2, usage.Count);
         Assert.Equal(("org.mozilla.firefox.desktop", 2, "messenger"), (usage[0].App, usage[0].Dictations, usage[0].Mode));
         Assert.Equal(["Messenger | Facebook"], usage[0].Titles);
-        Assert.Equal(("org.gnome.Ptyxis.desktop", 1, "other"), (usage[1].App, usage[1].Dictations, usage[1].Mode));
+        Assert.Equal(("org.gnome.Ptyxis.desktop", 1, "terminal"), (usage[1].App, usage[1].Dictations, usage[1].Mode));
         Assert.Contains("org.mozilla.firefox.desktop (firefox)", report, StringComparison.Ordinal);
     }
 

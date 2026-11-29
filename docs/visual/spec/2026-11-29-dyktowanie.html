@@ -438,7 +438,8 @@ stateDiagram-v2
     <tr><td><b>komunikator</b></td><td>WhatsApp, Messenger, Signal, SMS</td><td>swobodnie i krótko, ton i słownictwo mówiącego, bez kropki na końcu jednolinijkowej wiadomości</td></tr>
     <tr><td><b>casual</b></td><td>Discord</td><td>jak komunikator, ale zdania zaczynają się małą literą (imiona i nazwy własne zostają z wielkiej), bez kropki na końcu</td></tr>
     <tr><td><b>czat zespołowy</b></td><td>Slack, Teams, mail do zespołu</td><td>jasno i rzeczowo, ale nie sztywno, zwięźle</td></tr>
-    <tr><td><b>inne</b> (domyślny)</td><td>notatki, dokumenty, prompty do AI, terminal</td><td>precyzyjnie i ze strukturą, nazwy plików, poleceń i identyfikatorów dokładnie tak, jak je wypowiedział</td></tr>
+    <tr><td><b>terminal</b></td><td>terminale (herdr, Ptyxis, kitty, Ghostty…), też z agentem AI w środku</td><td>jak „inne”, ale zawsze w jednej linii: bez list i akapitów, wyliczenia po przecinku, bo każda nowa linia wysłałaby tekst</td></tr>
+    <tr><td><b>inne</b> (domyślny)</td><td>notatki, dokumenty, prompty do AI poza terminalem</td><td>precyzyjnie i ze strukturą, nazwy plików, poleceń i identyfikatorów dokładnie tak, jak je wypowiedział</td></tr>
   </table>
   <p>Do dyktowania służy <b>jeden klawisz</b>, <code>F8</code>: pierwsze naciśnięcie zaczyna nagrywanie, drugie je kończy. <b>Tryb dobiera się sam</b> według aplikacji, która ma fokus w chwili rozpoczęcia nagrywania: liczy się nazwa aplikacji i tytuł okna, więc karta „Messenger” w przeglądarce to komunikator. Przypisania aplikacji do trybów są w konfiguracji. Aplikacja, której nie ma na liście, dostaje tryb „inne”. Zasady i tryby są zapisane w jednym pliku tekstowym, który aplikacja na Androida odczyta tak samo.</p>
 
@@ -496,6 +497,7 @@ stateDiagram-v2
     <li><code>AC-dyktowanie-10</code> Gdy rozpoznawanie się nie uda, nic się nie wpisuje, pojawia się powiadomienie, a nagranie można ponowić bez mówienia jeszcze raz</li>
     <li><code>AC-dyktowanie-11</code> Po zalogowaniu do GNOME dyktowanie działa bez ręcznego uruchamiania czegokolwiek</li>
     <li><code>AC-dyktowanie-12</code> Na dole ekranu widać pigułkę o stałej szerokości z fioletową obwódką Catppuccin i ikoną zawsze przy lewej krawędzi; podczas nagrywania obok ikony mikrofonu są tylko słupki poziomu głosu, podczas przetwarzania te same słupki falują, bez napisu, a komunikaty (po angielsku, najwyżej około 25 znaków) są wyśrodkowane w miejscu na prawo od ikony; stan rozróżnia tylko kolor ikony; potwierdzenie poprawki albo ostrzeżenie pojawia się w tej samej pigułce na 1,6 s i znika, bez kolejki powiadomień; nagranie nie zawiera żadnego dźwięku odtworzonego przez komputer</li>
+    <li><code>AC-dyktowanie-13</code> W aplikacji przypisanej do trybu terminala wpisany tekst nigdy nie zawiera znaku nowej linii, więc nie wysyła się kawałkami</li>
   </ul>
 </section>
 

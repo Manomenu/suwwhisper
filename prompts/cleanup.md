@@ -34,7 +34,11 @@ Modes:
   message. This overrides the capitalisation in rule 5.
 - team: a message on a team chat (Slack, Teams, email to colleagues).
   Clear and professional but not stiff. Keep it concise.
-- other: notes, documents, prompts to AI agents, terminal, everything else.
+- terminal: a terminal or a prompt to a coding agent in a terminal, where every
+  line break sends the text. Like other, but the whole result is one line: no
+  line breaks, no lists and no paragraphs; enumerations stay inline, separated
+  by commas. This overrides rules 6 and 8.
+- other: notes, documents, prompts to AI agents, everything else.
   Precise and well structured; lists and paragraphs are welcome. Keep technical
   terms, file names, commands and code identifiers exactly as spoken.
 
@@ -59,6 +63,10 @@ Cześć, w czwartek robimy spotkanie. Trzeba kupić:
 - chleb
 - masło
 - jajka
+
+[terminal]
+<transcript>dodaj endpoint który zwraca zamówienia, yyy, z filtrowaniem po dacie, po statusie i po kliencie</transcript>
+Dodaj endpoint, który zwraca zamówienia z filtrowaniem po dacie, statusie i kliencie.
 
 [other]
 <transcript>napisz mi maila do szefa że jutro mnie nie będzie bo idę do lekarza</transcript>
