@@ -148,6 +148,22 @@ public sealed class DictationTests
     }
 
     [Fact]
+    [Trait("criterion", "AC-dyktowanie-14")]
+    public async Task AC_dyktowanie_14_recording_start_hands_the_silence_settings_to_the_extension()
+    {
+        await using var host = await ProxyHost.Start("[dictation]\nsilence_stop_seconds = 7\nsilence_level = 0.25\n");
+
+        await host.RecordStart();
+
+        using var settings = System.Text.Json.JsonDocument.Parse(
+            await File.ReadAllTextAsync(host.Paths.OverlayFile, TestContext.Current.CancellationToken)
+        );
+        Assert.Equal(7000, settings.RootElement.GetProperty("silenceStopMs").GetInt32());
+        Assert.Equal(0.25, settings.RootElement.GetProperty("silenceLevel").GetDouble());
+        Assert.Equal(0.35, settings.RootElement.GetProperty("silenceShareOfPeak").GetDouble());
+    }
+
+    [Fact]
     public async Task Silence_shorter_than_half_a_second_is_not_sent()
     {
         await using var host = await ProxyHost.Start();

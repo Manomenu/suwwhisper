@@ -23,6 +23,11 @@ language = ""
 languages = ["pl", "en"]
 cleanup_timeout_ms = 3000
 correction_window_minutes = 15
+# Nagrywanie kończy się samo po tylu sekundach ciszy (0 = nigdy). Cisza to głośność poniżej
+# silence_level i poniżej silence_share_of_peak najgłośniejszego momentu nagrania (skala whisrs 0-1).
+silence_stop_seconds = 10
+silence_level = 0.2
+silence_share_of_peak = 0.35
 
 [dataset]
 enabled = true

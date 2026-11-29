@@ -9,6 +9,7 @@ using Suwwhisper.Spending;
 namespace Suwwhisper.Dictation;
 
 internal sealed class DictationFlow(
+    AppPaths paths,
     ConfigSource configs,
     CleanupPrompt prompt,
     OpenRouterClient openRouter,
@@ -43,6 +44,7 @@ internal sealed class DictationFlow(
             notifier.Toast("ask", "Daily limit · reset?");
             return;
         }
+        WriteOverlaySettings(configs.Current().Dictation);
         var window = await probe.Focused(cancel);
         var mode = ModeResolver.Resolve(window, configs.Current().Modes);
         journal.StartRecording(new RecordingContext(mode, window, clock.GetUtcNow()));
@@ -241,6 +243,22 @@ internal sealed class DictationFlow(
             }
         );
         notifier.Toast("ok", $"Correction saved ({last.At.ToLocalTime():HH:mm})");
+    }
+
+    private void WriteOverlaySettings(DictationSection dictation)
+    {
+        Directory.CreateDirectory(paths.StateDir);
+        File.WriteAllText(
+            paths.OverlayFile,
+            System.Text.Json.JsonSerializer.Serialize(
+                new
+                {
+                    silenceStopMs = dictation.SilenceStopSeconds * 1000,
+                    silenceLevel = dictation.SilenceLevel,
+                    silenceShareOfPeak = dictation.SilenceShareOfPeak,
+                }
+            )
+        );
     }
 
     private static string OneLine(string text) =>

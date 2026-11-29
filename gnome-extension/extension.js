@@ -29,8 +29,8 @@ const BAR_MIN = 4;
 const BAR_MAX = 22;
 const TOAST_MS = 1600;
 const ASK_MS = 10000;
-const SILENCE_MS = 10000;
-const SILENCE_LEVEL = 0.15;
+const OVERLAY_SETTINGS = GLib.build_filenamev([GLib.get_user_state_dir(), 'suwwhisper', 'overlay.json']);
+const SILENCE_DEFAULTS = {silenceStopMs: 10000, silenceLevel: 0.2, silenceShareOfPeak: 0.35};
 const CHIP_GAP = 8;
 const RESET_URL = 'http://127.0.0.1:8787/control/reset-daily';
 const PILL_WIDTH = 264;
@@ -123,6 +123,8 @@ class Pill {
         this._toasting = false;
         this._quietSince = 0;
         this._stopSent = false;
+        this._peak = 0;
+        this._silence = this._readSilenceSettings();
         this._show(this._state, '');
         this._startTick();
     }
@@ -242,17 +244,29 @@ class Pill {
         });
     }
 
+    _readSilenceSettings() {
+        try {
+            const [, bytes] = GLib.file_get_contents(OVERLAY_SETTINGS);
+            return {...SILENCE_DEFAULTS, ...JSON.parse(new TextDecoder().decode(bytes))};
+        } catch {
+            return SILENCE_DEFAULTS;
+        }
+    }
+
     _stopOnSilence(now) {
-        if (this._state !== 'recording' || this._stopSent)
+        if (this._state !== 'recording' || this._stopSent || !(this._silence.silenceStopMs > 0))
             return;
-        if (this._target >= SILENCE_LEVEL) {
+        this._peak = Math.max(this._peak, this._target);
+        const threshold = Math.max(this._silence.silenceLevel, this._peak * this._silence.silenceShareOfPeak);
+        if (this._target >= threshold) {
             this._quietSince = 0;
             return;
         }
         this._quietSince ||= now;
-        if (now - this._quietSince < SILENCE_MS)
+        if (now - this._quietSince < this._silence.silenceStopMs)
             return;
         this._stopSent = true;
+        console.log(`suwwhisper: ${Math.round((now - this._quietSince) / 1000)} s of silence (threshold ${threshold.toFixed(2)}), stopping whisrs`);
         const whisrs = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'whisrs']);
         Gio.Subprocess.new([whisrs, 'toggle'], Gio.SubprocessFlags.NONE);
     }

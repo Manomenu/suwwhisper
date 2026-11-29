@@ -6,6 +6,7 @@ internal sealed record AppPaths(string ConfigDir, string DataDir, string StateDi
     public string PromptFile => Path.Combine(ConfigDir, "cleanup.md");
     public string CostLog => Path.Combine(StateDir, "costs.jsonl");
     public string WarningsFile => Path.Combine(StateDir, "warnings.json");
+    public string OverlayFile => Path.Combine(StateDir, "overlay.json");
     public string DatasetFile => Path.Combine(DataDir, "dictations.jsonl");
     public string AudioDir => Path.Combine(DataDir, "audio");
 

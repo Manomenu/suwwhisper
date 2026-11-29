@@ -46,7 +46,7 @@ public sealed class DeployTests
             TestContext.Current.CancellationToken
         );
 
-        Assert.Contains("const SILENCE_MS = 10000;", extension, StringComparison.Ordinal);
+        Assert.Contains("silenceStopMs: 10000", extension, StringComparison.Ordinal);
         Assert.Contains("this._stopOnSilence(now);", extension, StringComparison.Ordinal);
         Assert.Contains("Gio.Subprocess.new([whisrs, 'toggle']", extension, StringComparison.Ordinal);
     }
