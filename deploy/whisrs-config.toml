@@ -8,7 +8,7 @@ audio_feedback = false
 history = false
 notify = true
 tray = false
-overlay = false
+overlay = true
 
 [asr-sidecar]
 url = "http://127.0.0.1:8787/v1/audio/transcriptions"

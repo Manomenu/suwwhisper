@@ -1,0 +1,56 @@
+.suwwhisper-pill {
+  spacing: 10px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background-color: rgba(20, 20, 24, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #f2f2f5;
+}
+
+.suwwhisper-icon {
+  color: #f2f2f5;
+}
+
+.suwwhisper-bars {
+  spacing: 3px;
+  height: 22px;
+}
+
+.suwwhisper-bar {
+  width: 3px;
+  min-height: 4px;
+  border-radius: 2px;
+  background-color: #f2f2f5;
+}
+
+.suwwhisper-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.suwwhisper-recording .suwwhisper-icon,
+.suwwhisper-recording .suwwhisper-bar {
+  color: #ff5a5f;
+  background-color: #ff5a5f;
+}
+
+.suwwhisper-recording .suwwhisper-icon {
+  background-color: transparent;
+}
+
+.suwwhisper-transcribing .suwwhisper-bar {
+  background-color: #8ab4ff;
+}
+
+.suwwhisper-transcribing .suwwhisper-icon {
+  color: #8ab4ff;
+}
+
+.suwwhisper-ok .suwwhisper-icon {
+  color: #4cd38a;
+}
+
+.suwwhisper-warn .suwwhisper-icon {
+  color: #ffb84d;
+}

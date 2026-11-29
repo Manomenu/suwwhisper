@@ -29,7 +29,7 @@ internal sealed class DictationFlow(
         var window = await probe.Focused(cancel);
         var mode = ModeResolver.Resolve(window, configs.Current().Modes);
         journal.StartRecording(new RecordingContext(mode, window, clock.GetUtcNow()));
-        notifier.Flash($"Nagrywam… (tryb: {mode})");
+        notifier.Toast("mode", mode);
     }
 
     public async Task<TranscribeOutcome> Transcribe(byte[] wav, CancellationToken cancel)
@@ -139,15 +139,12 @@ internal sealed class DictationFlow(
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
             Charge(id, "cleanup", model, new CallUsage(0, null, 0, 0, 0, config.Dictation.CleanupTimeoutMs), tier, "timeout");
-            notifier.Notify(
-                "Tekst nieuporządkowany",
-                $"Porządkowanie trwało dłużej niż {config.Dictation.CleanupTimeoutMs} ms, wpisano surową transkrypcję"
-            );
+            notifier.Toast("warn", "Wpisano tekst bez porządkowania (za długo)");
         }
         catch (Exception error) when (error is OpenRouterFailure or HttpRequestException)
         {
             Charge(id, "cleanup", model, new CallUsage(Failed(error), null, 0, 0, 0, 0), tier, error.Message);
-            notifier.Notify("Tekst nieuporządkowany", $"{error.Message}\nWpisano surową transkrypcję");
+            notifier.Toast("warn", "Wpisano tekst bez porządkowania (błąd modelu)");
         }
         if (pending is not null && config.Dataset.Enabled)
         {
@@ -175,14 +172,14 @@ internal sealed class DictationFlow(
         var config = configs.Current();
         if (!config.Dataset.Enabled)
         {
-            notifier.Notify(Title, "Zbieranie danych jest wyłączone, poprawka nie została zapisana");
+            notifier.Toast("warn", "Zbieranie danych jest wyłączone, poprawka nie została zapisana");
             return;
         }
         var selection = await probe.PrimarySelection(cancel);
         if (selection is null)
         {
-            notifier.Notify(
-                Title,
+            notifier.Toast(
+                "warn",
                 "Nie da się odczytać zaznaczenia: rozszerzenie GNOME nie działa (wyloguj się i zaloguj), a wl-paste też zawiodło"
             );
             return;
@@ -190,7 +187,7 @@ internal sealed class DictationFlow(
         var text = selection.Trim();
         if (text.Length == 0)
         {
-            notifier.Notify(Title, "Nic nie jest zaznaczone: zaznacz poprawiony tekst i naciśnij F9 jeszcze raz");
+            notifier.Toast("warn", "Nic nie jest zaznaczone: zaznacz poprawiony tekst i naciśnij F9 jeszcze raz");
             return;
         }
         var now = clock.GetUtcNow();
@@ -199,22 +196,22 @@ internal sealed class DictationFlow(
         var window = TimeSpan.FromMinutes(config.Dictation.CorrectionWindowMinutes);
         if (last is null || now - last.At > window)
         {
-            notifier.Notify(
-                Title,
+            notifier.Toast(
+                "warn",
                 $"Brak dyktowania z ostatnich {config.Dictation.CorrectionWindowMinutes} minut, poprawka nie została zapisana"
             );
             return;
         }
         if (text == (last.Corrected ?? last.Cleaned ?? last.Raw))
         {
-            notifier.Notify(Title, "Zaznaczony tekst jest taki sam jak wpisany: zaznacz poprawioną wersję");
+            notifier.Toast("warn", "Zaznaczony tekst jest taki sam jak wpisany: zaznacz poprawioną wersję");
             return;
         }
         var stale = records.LastOrDefault(r => r.Id != last.Id && (r.Corrected == text || r.Cleaned == text));
         if (stale is not null)
         {
-            notifier.Notify(
-                Title,
+            notifier.Toast(
+                "warn",
                 $"To zaznaczenie pochodzi z dyktowania z {stale.At.ToLocalTime():HH:mm}: zaznacz poprawioną wersję ostatniego dyktowania"
             );
             return;
@@ -228,7 +225,7 @@ internal sealed class DictationFlow(
                 Corrected = text,
             }
         );
-        notifier.Notify(Title, $"Zapisano poprawkę do dyktowania z {last.At.ToLocalTime():HH:mm}");
+        notifier.Toast("ok", $"Zapisano poprawkę do dyktowania z {last.At.ToLocalTime():HH:mm}");
     }
 
     private static string NewId(DateTimeOffset now) =>

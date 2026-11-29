@@ -58,7 +58,7 @@ public sealed class DatasetTests
 
         var record = Assert.Single(Store(host.Paths).Records());
         Assert.Equal("Hej, będę koło siódmej", record.Corrected);
-        Assert.Contains(host.Notifier.Shown, n => n.Contains("Zapisano poprawkę do dyktowania z", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.Contains("Zapisano poprawkę do dyktowania z", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed class DatasetTests
         await host.Correct();
 
         Assert.Null(Assert.Single(Store(host.Paths).Records()).Corrected);
-        Assert.Contains(host.Notifier.Shown, n => n.Contains(reason, StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.Contains(reason, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class DatasetTests
         await host.Correct();
 
         Assert.All(Store(host.Paths).Records(), r => Assert.Null(r.Corrected));
-        Assert.Contains(host.Notifier.Shown, n => n.Contains("To zaznaczenie pochodzi z dyktowania z", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.Contains("To zaznaczenie pochodzi z dyktowania z", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class DatasetTests
         await host.Correct();
 
         Assert.Null(Assert.Single(Store(host.Paths).Records()).Corrected);
-        Assert.Contains(host.Notifier.Shown, n => n.Contains("taki sam jak wpisany", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.Contains("taki sam jak wpisany", StringComparison.Ordinal));
     }
 
     [Fact]

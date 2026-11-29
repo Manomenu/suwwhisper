@@ -60,7 +60,7 @@ public sealed class DictationTests
         var typed = await host.Dictate("yyy surowy tekst");
 
         Assert.Equal("yyy surowy tekst", typed);
-        Assert.Contains(host.Notifier.Shown, n => n.StartsWith("Tekst nieuporządkowany", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.StartsWith("warn: Wpisano tekst bez porządkowania", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class DictationTests
 
     [Fact]
     [Trait("criterion", "AC-dyktowanie-12")]
-    public async Task AC_dyktowanie_12_recording_start_flashes_the_mode_and_whisrs_plays_no_tone()
+    public async Task AC_dyktowanie_12_recording_start_shows_the_mode_on_screen_and_whisrs_plays_no_tone()
     {
         await using var host = await ProxyHost.StartWithShippedConfig();
         host.Window.Window = new FocusedWindow("com.slack.Slack.desktop", "Slack", "Slack");
@@ -126,7 +126,7 @@ public sealed class DictationTests
 
         await host.RecordStart();
 
-        Assert.Equal(["Nagrywam… (tryb: team)"], host.Notifier.Flashed);
+        Assert.Equal(["mode: team"], host.Notifier.Toasts);
         Assert.Contains("audio_feedback = false", whisrs, StringComparison.Ordinal);
     }
 
