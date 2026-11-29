@@ -60,7 +60,7 @@ public sealed class DictationTests
         var typed = await host.Dictate("yyy surowy tekst");
 
         Assert.Equal("yyy surowy tekst", typed);
-        Assert.Contains(host.Notifier.Toasts, n => n.StartsWith("warn: Bez porządkowania", StringComparison.Ordinal));
+        Assert.Contains(host.Notifier.Toasts, n => n.StartsWith("warn: Not cleaned up", StringComparison.Ordinal));
     }
 
     [Fact]

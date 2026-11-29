@@ -139,12 +139,12 @@ internal sealed class DictationFlow(
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
             Charge(id, "cleanup", model, new CallUsage(0, null, 0, 0, 0, config.Dictation.CleanupTimeoutMs), tier, "timeout");
-            notifier.Toast("warn", "Bez porządkowania (czas)");
+            notifier.Toast("warn", "Not cleaned up (timeout)");
         }
         catch (Exception error) when (error is OpenRouterFailure or HttpRequestException)
         {
             Charge(id, "cleanup", model, new CallUsage(Failed(error), null, 0, 0, 0, 0), tier, error.Message);
-            notifier.Toast("warn", "Bez porządkowania (błąd)");
+            notifier.Toast("warn", "Not cleaned up (error)");
         }
         if (pending is not null && config.Dataset.Enabled)
         {
@@ -172,19 +172,19 @@ internal sealed class DictationFlow(
         var config = configs.Current();
         if (!config.Dataset.Enabled)
         {
-            notifier.Toast("warn", "Zbieranie danych wyłączone");
+            notifier.Toast("warn", "Dataset is off");
             return;
         }
         var selection = await probe.PrimarySelection(cancel);
         if (selection is null)
         {
-            notifier.Toast("warn", "Brak dostępu do zaznaczenia");
+            notifier.Toast("warn", "Cannot read the selection");
             return;
         }
         var text = selection.Trim();
         if (text.Length == 0)
         {
-            notifier.Toast("warn", "Nic nie zaznaczono");
+            notifier.Toast("warn", "Nothing selected");
             return;
         }
         var now = clock.GetUtcNow();
@@ -193,18 +193,18 @@ internal sealed class DictationFlow(
         var window = TimeSpan.FromMinutes(config.Dictation.CorrectionWindowMinutes);
         if (last is null || now - last.At > window)
         {
-            notifier.Toast("warn", $"Brak dyktowania z {config.Dictation.CorrectionWindowMinutes} min");
+            notifier.Toast("warn", $"No dictation in {config.Dictation.CorrectionWindowMinutes} min");
             return;
         }
         if (text == (last.Corrected ?? last.Cleaned ?? last.Raw))
         {
-            notifier.Toast("warn", "Bez zmian w tekście");
+            notifier.Toast("warn", "Nothing changed");
             return;
         }
         var stale = records.LastOrDefault(r => r.Id != last.Id && (r.Corrected == text || r.Cleaned == text));
         if (stale is not null)
         {
-            notifier.Toast("warn", $"Stare zaznaczenie ({stale.At.ToLocalTime():HH:mm})");
+            notifier.Toast("warn", $"Old selection ({stale.At.ToLocalTime():HH:mm})");
             return;
         }
         dataset.Append(
@@ -216,7 +216,7 @@ internal sealed class DictationFlow(
                 Corrected = text,
             }
         );
-        notifier.Toast("ok", $"Poprawka zapisana ({last.At.ToLocalTime():HH:mm})");
+        notifier.Toast("ok", $"Correction saved ({last.At.ToLocalTime():HH:mm})");
     }
 
     private static string NewId(DateTimeOffset now) =>

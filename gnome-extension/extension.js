@@ -24,12 +24,11 @@ const IFACE = `
 
 const WHISRS_IFACE = 'org.whisrs.Overlay';
 const WHISRS_PATH = '/org/whisrs/Overlay';
-const BAR_COUNT = 7;
+const BAR_COUNT = 34;
 const BAR_MIN = 4;
 const BAR_MAX = 22;
 const TOAST_MS = 1600;
 const PILL_WIDTH = 264;
-const MODE_LABELS = {messenger: 'komunikator', team: 'zespół', other: 'dyktuję'};
 const ICONS = {
     recording: 'suwwhisper-mic-symbolic.svg',
     transcribing: 'suwwhisper-busy-symbolic.svg',
@@ -61,7 +60,7 @@ class Pill {
             x_align: Clutter.ActorAlign.FILL,
         });
         this._icon = new St.Icon({style_class: 'suwwhisper-icon', icon_size: 18, y_align: Clutter.ActorAlign.CENTER});
-        this._bars = new St.BoxLayout({style_class: 'suwwhisper-bars', y_align: Clutter.ActorAlign.CENTER});
+        this._bars = new St.BoxLayout({style_class: 'suwwhisper-bars', y_align: Clutter.ActorAlign.CENTER, x_align: Clutter.ActorAlign.CENTER});
         this._barList = [];
         for (let i = 0; i < BAR_COUNT; i++) {
             const bar = new St.Widget({style_class: 'suwwhisper-bar', y_align: Clutter.ActorAlign.CENTER});
@@ -69,11 +68,13 @@ class Pill {
             this._barList.push(bar);
             this._bars.add_child(bar);
         }
-        this._label = new St.Label({style_class: 'suwwhisper-label', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
+        this._label = new St.Label({style_class: 'suwwhisper-label', y_align: Clutter.ActorAlign.CENTER});
         this._label.clutter_text.ellipsize = 3;
+        this._middle = new St.BoxLayout({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER, x_expand: true});
+        this._middle.add_child(this._bars);
+        this._middle.add_child(this._label);
         this._content.add_child(this._icon);
-        this._content.add_child(this._bars);
-        this._content.add_child(this._label);
+        this._content.add_child(this._middle);
         Main.uiGroup.add_child(this.actor);
         this._layoutId = Main.layoutManager.connect('monitors-changed', () => this._place());
     }
@@ -96,7 +97,7 @@ class Pill {
             return;
         }
         this._toasting = false;
-        this._show(this._state, this._state === 'recording' ? MODE_LABELS[this._mode] ?? '' : 'porządkuję…');
+        this._show(this._state, '');
         this._startTick();
     }
 
@@ -107,8 +108,6 @@ class Pill {
     toast(kind, text) {
         if (kind === 'mode') {
             this._mode = text;
-            if (this._state === 'recording')
-                this._label.text = MODE_LABELS[text] ?? text;
             return;
         }
         this._toasting = true;
@@ -196,13 +195,13 @@ class Pill {
     _drawBars() {
         const middle = (BAR_COUNT - 1) / 2;
         for (let i = 0; i < BAR_COUNT; i++) {
-            const taper = 0.45 + 0.55 * Math.cos(((i - middle) / BAR_COUNT) * Math.PI);
+            const taper = 0.35 + 0.65 * Math.cos(((i - middle) / BAR_COUNT) * Math.PI);
             let amount;
             if (this._state === 'recording') {
-                const shimmer = 0.85 + 0.15 * Math.sin(this._frame / 4 + i * 1.7);
+                const shimmer = 0.65 + 0.35 * Math.sin(this._frame / 4 + i * 1.7) * Math.cos(this._frame / 7 - i * 0.9);
                 amount = Math.min(1, this._level * 1.6 * taper * shimmer);
             } else {
-                const wave = (Math.sin(this._frame / 6 - i * 0.7) + 1) / 2;
+                const wave = (Math.sin(this._frame / 5 - i * 0.45) + 1) / 2;
                 amount = 0.15 + 0.55 * wave * taper;
             }
             this._barList[i].set_height(Math.round(BAR_MIN + amount * (BAR_MAX - BAR_MIN)));
