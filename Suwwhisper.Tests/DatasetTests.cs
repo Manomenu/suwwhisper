@@ -87,6 +87,36 @@ public sealed class DatasetTests
     }
 
     [Fact]
+    public async Task A_selection_left_over_from_an_earlier_dictation_is_not_saved_as_a_correction()
+    {
+        await using var host = await ProxyHost.Start();
+        host.OpenRouter.Cleaned = "Siema, jak się masz?";
+        await host.Dictate("siema jak się masz");
+        host.OpenRouter.Cleaned = "Siemka, chłopie";
+        await host.Dictate("siemka chłopie");
+        host.Window.Selection = "Siema, jak się masz?";
+
+        await host.Correct();
+
+        Assert.All(Store(host.Paths).Records(), r => Assert.Null(r.Corrected));
+        Assert.Contains(host.Notifier.Shown, n => n.Contains("To zaznaczenie pochodzi z dyktowania z", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_selection_equal_to_the_typed_text_is_not_a_correction()
+    {
+        await using var host = await ProxyHost.Start();
+        host.OpenRouter.Cleaned = "Siemka, chłopie";
+        await host.Dictate("siemka chłopie");
+        host.Window.Selection = "Siemka, chłopie";
+
+        await host.Correct();
+
+        Assert.Null(Assert.Single(Store(host.Paths).Records()).Corrected);
+        Assert.Contains(host.Notifier.Shown, n => n.Contains("taki sam jak wpisany", StringComparison.Ordinal));
+    }
+
+    [Fact]
     [Trait("criterion", "AC-zbior-danych-5")]
     public void AC_zbior_danych_5_export_uses_the_correction_and_otherwise_the_cleaned_text()
     {

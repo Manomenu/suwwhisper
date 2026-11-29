@@ -49,7 +49,7 @@ internal sealed class DictationFlow(
             return TranscribeOutcome.Ok("");
         }
         var models = tier == SpendTier.Cheap ? config.Models.Cheap : config.Models.Normal;
-        var id = now.ToLocalTime().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture);
+        var id = NewId(now);
         var opus = AudioTranscoder.ToOpus(wav, config.Dataset.OpusBitrateKbps);
         Transcription result;
         try
@@ -107,7 +107,7 @@ internal sealed class DictationFlow(
         }
         var mode = pending?.Context.Mode ?? Modes.Other;
         var model = tier == SpendTier.Cheap ? config.Models.Cheap.Cleanup : config.Models.Normal.Cleanup;
-        var id = pending?.Id ?? now.ToLocalTime().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture);
+        var id = pending?.Id ?? NewId(now);
         string? cleaned = null;
         using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(config.Dictation.CleanupTimeoutMs), clock);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel, deadline.Token);
@@ -190,6 +190,20 @@ internal sealed class DictationFlow(
             );
             return;
         }
+        if (text == (last.Corrected ?? last.Cleaned ?? last.Raw))
+        {
+            notifier.Notify(Title, "Zaznaczony tekst jest taki sam jak wpisany: zaznacz poprawioną wersję");
+            return;
+        }
+        var stale = records.LastOrDefault(r => r.Id != last.Id && (r.Corrected == text || r.Cleaned == text));
+        if (stale is not null)
+        {
+            notifier.Notify(
+                Title,
+                $"To zaznaczenie pochodzi z dyktowania z {stale.At.ToLocalTime():HH:mm}: zaznacz poprawioną wersję ostatniego dyktowania"
+            );
+            return;
+        }
         dataset.Append(
             new DatasetEvent
             {
@@ -201,6 +215,9 @@ internal sealed class DictationFlow(
         );
         notifier.Notify(Title, $"Zapisano poprawkę do dyktowania z {last.At.ToLocalTime():HH:mm}");
     }
+
+    private static string NewId(DateTimeOffset now) =>
+        $"{now.ToLocalTime().ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture)}-{Guid.NewGuid().ToString("N")[..4]}";
 
     private static SpendLimits Limits(AppConfig config) => new(config.Limits.DailyUsd, config.Limits.MonthlyUsd, config.Limits.WarnAt);
 

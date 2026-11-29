@@ -11,6 +11,7 @@ internal static class CommandLine
     private const string Usage = """
         suwwhisper: dyktowanie z porządkowaniem przez LLM (pośrednik dla whisrs)
 
+          suwwhisper                                     stan i ta lista poleceń
           suwwhisper serve                               uruchamia pośrednika (robi to usługa systemd)
           suwwhisper status                              czy działa pośrednik, whisrs i rozszerzenie GNOME, dzisiejszy wydatek
           suwwhisper costs | usage                       wydatki dziś i w tym miesiącu, wg modeli
@@ -27,16 +28,24 @@ internal static class CommandLine
     public static async Task<int> Run(string[] args)
     {
         var paths = AppPaths.FromEnvironment();
-        if (args is [] or ["serve", ..])
-        {
-            await ServerApp.Build([.. args.Skip(1)], paths).RunAsync();
-            return 0;
-        }
         using var terminal = Terminal.Create();
         var output = terminal.CreateLogger("suwwhisper");
         var now = TimeProvider.System.GetLocalNow();
         switch (args)
         {
+            case ["serve", .. var rest]:
+                if (await StatusCheck.ProxyAnswers())
+                {
+                    output.Fail("Pośrednik już działa (usługa systemd suwwhisper). Sprawdź: suwwhisper status");
+                    return 1;
+                }
+                await ServerApp.Build(rest, paths).RunAsync();
+                return 0;
+            case []:
+                var overview = await StatusCheck.Render(paths, now);
+                output.Print(overview);
+                output.Print(Usage);
+                return 0;
             case ["status"]:
                 var status = await StatusCheck.Render(paths, now);
                 output.Print(status);

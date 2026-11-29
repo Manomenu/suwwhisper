@@ -73,6 +73,8 @@ internal static class StatusCheck
         return process.ExitCode;
     }
 
+    public static async Task<bool> ProxyAnswers() => await Proxy() == "działa";
+
     private static async Task<string> Proxy()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
