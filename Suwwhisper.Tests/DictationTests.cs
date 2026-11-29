@@ -32,6 +32,8 @@ public sealed class DictationTests
     [InlineData("com.slack.Slack.desktop", "", "Slack | general", "team")]
     [InlineData("org.mozilla.firefox.desktop", "firefox", "Messenger | Facebook", "messenger")]
     [InlineData("org.signal.Signal.desktop", "Signal", "Signal", "messenger")]
+    [InlineData("com.discordapp.Discord.desktop", "discord", "#general | Discord", "casual")]
+    [InlineData("org.mozilla.firefox.desktop", "firefox", "#memes | Discord — Mozilla Firefox", "casual")]
     [InlineData("org.gnome.Ptyxis.desktop", "ptyxis", "claude", "other")]
     [InlineData("", "", "", "other")]
     public async Task AC_dyktowanie_8_the_mode_follows_the_app_focused_when_recording_starts(

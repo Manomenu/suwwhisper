@@ -40,6 +40,11 @@ app = ["signal", "whatsapp", "telegram", "beeper"]
 title = ["Messenger", "WhatsApp", "Signal", "Telegram", "Instagram"]
 
 [[modes.rules]]
+mode = "casual"
+app = ["discord"]
+title = ["Discord"]
+
+[[modes.rules]]
 mode = "team"
-app = ["slack", "teams", "discord", "mattermost", "thunderbird", "evolution"]
-title = ["Slack", "Microsoft Teams", "Discord", "Mattermost", "Gmail", "Outlook"]
+app = ["slack", "teams", "mattermost", "thunderbird", "evolution"]
+title = ["Slack", "Microsoft Teams", "Mattermost", "Gmail", "Outlook"]
