@@ -11,9 +11,10 @@
 - `prompts/` — the cleanup prompt, shared with the Android app.
 - `bench/` — model benchmarks on recordings (Python, standard library) and the recorder.
 - `docs/` — this map, development notes and the visual specs.
-- `.claude/` — the Claude Code hooks of the gate (the quick gate after each turn, the guard on gate files).
+- `.claude/` — the Claude Code hooks of the gate (the quick gate after each turn, the guard on gate files, the ship record before a push or pull request).
 - `.config/` — the pinned .NET tools (CSharpier).
-- `.githooks/` — the pre-commit hook: gitleaks and the quick gate.
+- `.github/` — the CI workflow that calls suwgate's reusable gate workflow: the full gate on every pull request and push to master.
+- `.githooks/` — the pre-commit hook (gitleaks and the quick gate) and the pre-push hook (the ship record).
 - `.vscode/` — the editor's formatter and the schema of suwgate.yml.
 
 ## Flow of one dictation

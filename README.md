@@ -114,7 +114,8 @@ dictation itself goes to OpenRouter (and your recordings, when you run `dataset 
 
 ## Development
 
-See [docs/development.md](docs/development.md) and [AGENTS.md](AGENTS.md); the gate is `just check`.
+See [docs/development.md](docs/development.md) and [AGENTS.md](AGENTS.md); the gate is `just check`,
+which CI runs on every pull request after `suwgate ship` recorded the tree.
 The pictures in this README are panels of `docs/visual/board/readme.html`: edit it, then render it with the
 suwagent plugin's `vdoc.py render docs/visual/board/readme.html`.
 
