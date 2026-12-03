@@ -3,6 +3,6 @@
   "private": true,
   "packageManager": "pnpm@11.28.13",
   "devDependencies": {
-    "@maniumek/suwgate": "0.12.1"
+    "@maniumek/suwgate": "0.20.0"
   }
 }

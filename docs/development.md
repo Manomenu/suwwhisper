@@ -10,7 +10,7 @@
 
 ```sh
 just check-quick     # the quick gate (the Claude Code Stop hook runs it)
-just check           # the whole gate, the same as CI
+just check           # the whole gate, which CI runs on every pull request (an agent never runs it)
 just test            # the .NET tests alone
 just fmt             # csharpier
 just record pl1      # record a sample into samples/ (gitignored)

@@ -1,0 +1,16 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  gate:
+    permissions:
+      contents: read
+      statuses: write
+      pull-requests: read
+    uses: Manomenu/suwgate/.github/workflows/gate.yml@3bb3192e2407eb22354fc5c652bcc646b3ff1029

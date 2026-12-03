@@ -13,8 +13,9 @@ Read @AGENTS.shared.md first: the rules every repository of the stack shares. Th
 
 ## Commands
 
-- `just check`: the whole gate (the same as CI)
 - `just check-quick`: the quick gate the Stop hook runs
+- `just check`: the whole gate, which runs in CI (`.github/workflows/ci.yml`); an agent never runs it, it
+  ships with `suwgate ship` (`/suwgate:ship`) and lets CI run the full gate
 - `just test`: the .NET tests
 - `just bench samples/*.ogg`: latency and quality of models on recordings, against the real API
 - `./setup.sh` / `./uninstall.sh`: install for the current user (services, extension, F8 and F9)
