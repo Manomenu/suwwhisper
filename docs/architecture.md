@@ -11,7 +11,7 @@
 - `prompts/` — the cleanup prompt, shared with the Android app.
 - `bench/` — model benchmarks on recordings (Python, standard library) and the recorder.
 - `docs/` — this map, development notes and the visual specs.
-- `.claude/` — the Claude Code hooks of the gate (the quick gate after each turn, the guard on gate files, the ship record before a push or pull request).
+- `.claude/` — the Claude Code hooks of the gate (the quick gate after a turn that left uncommitted changes, the warning when gate files and product code meet on one branch, the ship record before a push or pull request).
 - `.config/` — the pinned .NET tools (CSharpier).
 - `.github/` — the CI workflow that calls suwgate's reusable gate workflow: the full gate on every pull request and push to master.
 - `.githooks/` — the pre-commit hook (gitleaks and the quick gate) and the pre-push hook (the ship record).
@@ -20,7 +20,7 @@
 ## Flow of one dictation
 
 1. F8 (GNOME shortcut) runs `whisrs toggle`; whisrs starts recording and calls `POST /control/record-start`.
-2. The proxy asks the GNOME extension for the focused app and picks the mode (messenger, team, other).
+2. The proxy asks the GNOME extension for the focused app and picks the mode (messenger, casual, team, terminal, other).
 3. F8 again: whisrs sends the WAV to `POST /v1/audio/transcriptions`; the proxy checks the limits,
    encodes Opus, transcribes through OpenRouter, logs the cost and saves the dataset entry.
 4. whisrs sends the transcript to `POST /v1/chat/completions`; the proxy replaces whisrs' prompt with
