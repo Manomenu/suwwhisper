@@ -13,4 +13,4 @@ jobs:
       contents: read
       statuses: write
       pull-requests: read
-    uses: Manomenu/suwgate/.github/workflows/gate.yml@58a9f4ea45e045d6b5227fcab266150f6c91cebd
+    uses: Manomenu/suwgate/.github/workflows/gate.yml@919f80d997687af95dbddb3633d687da06e7ec80
